@@ -61,7 +61,7 @@ PYTHON = re.compile(rf"\b(?:py(?:thon)?[\d.]*(?:\.exe)?[\"']?|uv\s+run(?!(?:\s+-
 def scripts_run(cmd, skill, names):
     """The skill's scripts this command runs with Python. Reading one, or running the user's own file of that name, doesn't count."""
     cmd = cmd.replace("\\ ", "\0").replace("\\", "/")  # an escaped space stays inside its word
-    cmd = re.sub(r"\b(?:echo|printf)\s+(?:\"[^\"]*\"|'[^']*')", "", cmd)  # text about a command isn't a run
+    cmd = re.sub(r"\b(?:echo|printf)\s+(?:\"[^\"]*\"|'[^']*'|[^;|&\n\"'$])*", "", cmd)  # text about a command isn't a run
     held = {}
     for var, word in re.findall(rf"\b(\w+)\s*=\s*({WORD})", cmd):
         word = re.sub(r"[\"']", "", word)
@@ -89,9 +89,14 @@ def scan(path, skill, scripts):
             for line in lines:  # files can be hundreds of MB: parse only the lines that can matter
                 head = line[:400]
                 if b'"session_meta"' in head and not codex:
-                    codex = True
-                    meta = json.loads(line).get("payload") or {}
-                    s["session"], s["agent"] = str(meta.get("session_id") or meta.get("id")), isinstance(meta.get("source"), dict)
+                    codex, meta = True, {}
+                    try:
+                        meta = json.loads(line)["payload"]
+                    except (ValueError, TypeError, KeyError):
+                        pass
+                    meta = meta if isinstance(meta, dict) else {}
+                    s["session"] = str(meta.get("session_id") or meta.get("id") or Path(path).stem)
+                    s["agent"] = isinstance(meta.get("source"), dict) or meta.get("thread_source") == "subagent" or not meta
                     continue
                 if codex:
                     if not (b'_call_output"' in head and any(k in line for k in waiting) or b'_call"' in head and any(m in line for m in marks)
@@ -339,8 +344,8 @@ def selftest():
     assert one["calls"][0]["scripts"] == ["sweep.py"] and "zq" not in one["calls"][0]["failed"], one
     runs = {c: scripts_run(c, "toy", ["sweep.py"]) for c in (r"python C:\s\toy\scripts\sweep.py", 'python "$env:S/sweep.py"', "python3 -X utf8 ${S}/sweep.py",
             "cd /s/toy && python scripts/sweep.py", 'python "/my dir/toy/scripts/sweep.py" x', "python /my\\ dir/toy/sweep.py", "cd toy; python -m scripts.sweep a", "uv run /s/toy/scripts/sweep.py", "uv run python $S/sweep.py",
-            'K="/my dir/toy/scripts/sweep.py"; python "$K" go', "python sweep.py", "cat $S/sweep.py", "echo 'python /s/toy/sweep.py'", "grep x /s/toy/scripts/sweep.py")}
-    assert [bool(v) for v in runs.values()] == [True] * 10 + [False] * 4, runs
+            'K="/my dir/toy/scripts/sweep.py"; python "$K" go', "python sweep.py", "cat $S/sweep.py", "echo 'python /s/toy/sweep.py'", "echo python /s/toy/sweep.py", "grep x /s/toy/scripts/sweep.py")}
+    assert [bool(v) for v in runs.values()] == [True] * 10 + [False] * 5, runs
     noted = {"file": "", "runs": [], "calls": [], "said": [], "noted": []}
     read_line(json.loads(call(6, 1, 'python "/r/notes.py" add toy --where x --kind failure', "")[0]), noted, {}, "toy", ["sweep.py"])
     assert noted["noted"], "a quoted notes.py with --where first is still a logged note"
@@ -364,6 +369,8 @@ def selftest():
             item(6, "user_message", message="that missed one"))
     session("c2", {"subagent": {}}, item(3, "custom_tool_call", name="exec", call_id="x3", input='{"cmd":"python $S/sweep.py"}'),
             item(4, "custom_tool_call_output", call_id="x3", output="ok"), item(5, "user_message", message="approved, go"))
+    for name, meta in (("odd1", "[1]"), ("odd2", '{"type":"session_meta","payload":"x"}'), ("odd3", '{"type":"session_meta","payload":{"source":"cli","thread_source":"subagent"}}')):
+        (codex / f"{name}.jsonl").write_text("\n".join([meta if "meta" in meta else '["session_meta"]', item(7, "user_message", message="use $toy, from an agent")]) + "\n", encoding="utf-8")
     got = collect([root / "codex"], "toy", ["sweep.py"], since)
     assert list(got) == [("codex", "c1")], got
     c = got["codex", "c1"]

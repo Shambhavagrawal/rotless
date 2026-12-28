@@ -1125,17 +1125,15 @@ def cmd_lint(args):
     dirs = [resolve_skill(s) for s in args.skills] if args.skills else manifest_skills()
     total = 0
     for d in dirs:
-        errs, man = [], None
-        try:
-            man = json.loads((manifest(d)).read_text(encoding="utf-8"))
-        except FileNotFoundError:
+        errs, man = [], load_manifest(d) if manifest(d).is_file() else None
+        if man is None:
             errs.append("no rotless.json")
-        except json.JSONDecodeError as e:
-            errs.append(f"rotless.json: {e}")
+        elif man.get("_broken"):
+            errs, man = [man["_broken"]], None
         for f in sorted((d / "evals").rglob("*.json")) if (d / "evals").is_dir() else []:
             try:
                 json.loads(f.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as e:
+            except ValueError as e:
                 errs.append(f"{f.relative_to(d).as_posix()}: {e}")
         if man is not None:
             texts = skill_texts(d)

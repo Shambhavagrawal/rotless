@@ -356,6 +356,11 @@ for args in (["check", "broken"], ["check", "--all"], ["status"], ["list"], ["ac
     r = k(*args)
     if "Traceback" in r.stderr or "not valid JSON" not in r.stdout + r.stderr:
         fails.append(f"L-23: {args} on a broken rotless.json: {(r.stdout + r.stderr)[-160:]!r}")
+for text in (b"[1]", b"\xff\xfe{}", b'{"skill":'):
+    (root / "linty" / "rotless.json").write_bytes(text)
+    r = k("lint", str(root / "linty"))
+    if r.returncode == 0 or "Traceback" in r.stderr:
+        fails.append(f"L-23: lint on {text!r}: {(r.stdout + r.stderr)[-160:]!r}")
 if (broken / "rotless.json").read_text(encoding="utf-8") != '{"skill": "broken",':
     fails.append("L-23: a broken rotless.json must never be overwritten")
 
