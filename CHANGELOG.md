@@ -8,7 +8,7 @@
 - The eval review server always answers a refused POST with 403; on Windows the connection could drop first.
 - rotless-skill-refiner: an optimization is compared case by case, so a better average can't hide a broken case, and one case is held back until the end.
 - `notes.py` redacts unquoted secrets that contain `,` `;` or brackets whole; before, everything after the first one stayed in the note. It also covers names with a prefix (`DB_PASSWORD`, `client_secret`), `:=`, `=>`, `--password X` and YAML blocks. The documented `close` command now includes the required `--reason`.
-- `ghverify.py` reports each repo's license. The research skill also says when GitHub cut off a file listing, how to write `--jq` regexes that parse, and what to do when a well-known repo was deleted.
+- The research skill says when GitHub cut off a file listing, how to write `--jq` regexes that parse, and what to do when a well-known repo was deleted.
 - `srcsweep.py` no longer retries a refusal or a timeout, and points to a web search when Codeberg has turned its search off. The research skill says to check the real endpoint, device or data early, to read a library's published package, and to try GitHub's code search when grep.app is empty.
 - Codex 0.180.0 loads project skills headlessly (`harness.py probe`).
 - `run_case.py` runs headless agents with the user's own skills left out, so an installed copy of the skill under test can't answer the baseline run; `test_harness.py` checks it.

@@ -79,13 +79,7 @@ Don't prune these without new evidence:
 - Code search first: it found anchors repo search missed (n-20261107202204-8b60, n-20261209192547-fabe, n-20261228005909-9cbd).
 - Commit search and issue/PR search each found repos the other routes missed (n-20261203200636-bdf1, n-20261221202652-507d).
 - Short 2-word sweeps, family names and neighbouring vocabulary (n-20261105000418-ade6, n-20261107152844-0e80).
-- License checks and the off-GitHub pass decided real blends (n-20261104024255-9fb6, n-20261109134308-17d6).
-
-## L-2026-12-28-5: ghverify reports the license
-- From: n-20261109020129-3a05 (missing) · verdict: fix
-- Change: Start: a license column and JSON field (scripts/ghverify.py); SKILL.md says what `NOASSERTION` and `none` mean
-- Check: scripts/test_offline.py L-13 (red on snapshot 20261228-081542, green after)
-- Why: the prior-art table needs a license, which took about 80 extra API calls in one session
+- The off-GitHub pass decided a real blend (n-20261109134308-17d6).
 
 ## L-2026-12-28-6: jq examples that parse and don't hide a cut-off tree
 - From: n-20261107202204-a3da, n-20261110153628-bc5a (failure), n-20261228080942-4e14 (missing) · verdict: fix

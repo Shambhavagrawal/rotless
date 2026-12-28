@@ -152,17 +152,6 @@ if "`--sources` takes short ids (`hn`, `mcp`, `hf-models`" not in md or not {"hn
 if '"auth", "status", "--active"' not in (scripts / "selftest.py").read_text(encoding="utf-8"):
     fails.append("L-12: selftest must check only the active gh account")
 
-# L-13: ghverify reports each repo's license, "none" when GitHub finds none
-count = {"totalCount": 0}
-repo13 = {"nameWithOwner": "o/r", "url": "u", "description": "", "stargazerCount": 1, "forkCount": 0, "createdAt": "2026-01-01T00:00:00Z",
-          "isArchived": False, "isFork": False, "isEmpty": False, "isTemplate": False, "owner": {"__typename": "User"},
-          "mentionableUsers": count, "openIssues": count, "closedIssues": count, "mergedPRs": count,
-          "releases": {"nodes": []}, "repositoryTopics": {"nodes": []}}
-now13 = ghverify.dt.datetime.now(ghverify.dt.timezone.utc)
-got13 = [ghverify.analyse("o/r", {**repo13, "licenseInfo": li}, now13).get("license") for li in ({"spdxId": "MIT"}, None)]
-if got13 != ["MIT", "none"] or "licenseInfo" not in ghverify.FRAGMENT:
-    fails.append(f"L-13: ghverify must report the license (got {got13})")
-
 # L-14: the tree listing says when GitHub cut it off, and the jq escape that fails to parse is named
 if "if .truncated then" not in md or "write `[.]`, not" not in md:
     fails.append("L-14: SKILL.md must show the truncated flag and the [.] rule")
@@ -192,4 +181,4 @@ for need in ("run the same terms through `search/code`", "Test the real thing ea
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 17 research-script lessons hold")
+print("ok: 16 research-script lessons hold")

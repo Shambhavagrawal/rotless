@@ -38,7 +38,6 @@ fragment f on Repository {
   owner { __typename }
   parent { nameWithOwner }
   primaryLanguage { name }
-  licenseInfo { spdxId }
   mentionableUsers { totalCount }
   openIssues: issues(states: OPEN) { totalCount }
   closedIssues: issues(states: CLOSED) { totalCount }
@@ -169,7 +168,6 @@ def analyse(asked, d, now):
         "issueResolution": round(100 * closed_i / (open_i + closed_i)) if open_i + closed_i else None,
         "mergedPRs": d["mergedPRs"]["totalCount"], "releases365d": rel_365,
         "language": (d.get("primaryLanguage") or {}).get("name"),
-        "license": (d.get("licenseInfo") or {}).get("spdxId") or "none",
         "evidence": evidence, "flags": flags, "topics": topics, "description": d.get("description") or "",
     }
 
@@ -207,7 +205,7 @@ def main():
         return
 
     print("repo | ★ | last commit / last substantive | created | commits | people | issues open/closed (resolved%) | "
-          "merged PRs | rel/yr | lang | license | evidence | flags | description")
+          "merged PRs | rel/yr | lang | evidence | flags | description")
     for r in out:
         if r["status"] != "OK":
             print(f"NOT FOUND | {r['asked']}")
@@ -215,7 +213,7 @@ def main():
         res = f"{r['issueResolution']}%" if r["issueResolution"] is not None else "-"
         print(f"{r['repo']} ({r['owner']}) | {r['stars']} | {r['lastCommit']} / {r['lastSubstantive'] or '-'} | "
               f"{r['created']} | {r['commits']} | {r['people']} | {r['openIssues']}/{r['closedIssues']} ({res}) | "
-              f"{r['mergedPRs']} | {r['releases365d']} | {r['language'] or '-'} | {r['license']} | "
+              f"{r['mergedPRs']} | {r['releases365d']} | {r['language'] or '-'} | "
               f"{','.join(r['evidence']) or 'NONE'} | {', '.join(r['flags']) or '-'} | {r['description'][:70]}")
     missing = sum(r["status"] != "OK" for r in out)
     if missing:
