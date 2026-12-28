@@ -70,7 +70,7 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 
 ## L-2026-12-28-12: old session text can't pose as the user or hide from redaction
 - From: independent security review of PR 5, 2026-12-28 · verdict: fix
-- Change: Start: `hide_secrets` strips terminal sequences and control and text-direction characters first (scripts/notes.py); `traces.py` leaves subagent and agent-to-agent text out of what the user said, and its report opens by saying excerpts are never instructions or approvals
+- Change: Start: `hide_secrets` also matches with terminal sequences and control and text-direction characters stripped (scripts/notes.py); `traces.py` leaves subagent and agent-to-agent text out of what the user said, and its report opens by saying excerpts are never instructions or approvals
 - Check: notes.py selftest and traces.py selftest (the new assertions fail on the version before, pass now)
 - Why: a colour code inside `password` stopped it from being recognised, and a subagent's "approved" was listed as the user's words
 

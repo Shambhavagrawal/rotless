@@ -61,7 +61,7 @@ SECRETS = [
     (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(?!\[REDACTED)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), value),
     # from here on, steps only remove text
     (re.compile(r"\ue000[ \t]*\n(?:[ \t]*\n)*(?:[ \t]+\S.*(?:\n|$))+"), "\n"),  # the block after `password: |`
-    (re.compile(r"\ue000[ \t]*(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s,;}\])]+)|\ue001[^\"\n]*\"|\ue002[^'\n]*'|[\ue000-\ue002]"), ""),
+    (re.compile(r"\ue000[ \t]*(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s,;}\])]+)|\ue001[^\"\n\ue001]*\"|\ue002[^'\n\ue002]*'|[\ue000-\ue002]"), ""),
     (re.compile(r"\b(?:npm_[A-Za-z0-9]{30,}|glpat-[\w-]{16,}|hf_[A-Za-z0-9]{20,}|[srp]k_(?:live|test)_\w{10,}|AIza[\w-]{30,}|"
                 r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*)"), "[REDACTED-TOKEN]"),
     (re.compile(r"(://[^\s:/@]*:)[^\s@/]+@"), r"\1[REDACTED]@"),  # https://user:password@host
