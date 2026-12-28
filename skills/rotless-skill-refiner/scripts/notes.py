@@ -65,7 +65,7 @@ SECRETS = [(re.compile(pattern), label) for pattern, label in [
     (rf"(?i)\b{KEY}\\{{1,8}}[\"']\s*:\s*\\{{1,8}}[\"'](?P<v>(?:(?!\\{{1,8}}[\"']).)+)", "REDACTED"),  # JSON inside a JSON string
     (rf"(?i)(?<![\w-])--?(?!{COUNT})(?:\w+-)*{KEY}[ \t]+(?P<v>{QUOTED})", "REDACTED"),  # --password X
     (rf"(?i)(?<![\w-])--?(?!{COUNT})(?:\w+-)*{KEY}[ \t]+(?P<v>(?!-)\S+)", "REDACTED"),
-    (r"://[^\s:/@]*:(?P<v>[^\s@/]+)@", "REDACTED"),  # https://user:password@host
+    (r"://[^\s:/@]*:(?P<v>[^\s@/]+)@", "REDACTED-PASSWORD"),  # https://user:password@host, and the host stays readable
     (r"(?i)\bauthorization[\"']?\s*[:=]+\s*[\"']?(?:(?:basic|bearer|token|digest)\s+)?(?P<v>[^\s\"']+)", "REDACTED"),
     (r"(?i)\bauthorization[\"']?\s*[:=]+\s*[\"']?digest\s+(?P<v>[^\n]+)", "REDACTED"),
     (r"(?i)\b(?:set-)?cookie[\"']?\s*:\s*(?P<v>[^\n]+)", "REDACTED"),
@@ -82,6 +82,7 @@ SECRETS = [(re.compile(pattern), label) for pattern, label in [
     (rf"(?i)ConvertTo-SecureString\s+(?:-String\s+)?(?P<v>[^\s-]\S*)", "REDACTED"),
 ]]
 # `token=a;DB_PASSWORD: b` or `token=a,secret := b`: the first value ran up to the second name, so its value goes too
+REST = re.compile(BARE)  # what follows a quote inside a value: `Xk9"mP2`
 ENDS_IN_NAME = re.compile(rf"(?i)(?:^|\W){KEY}(?:{IS})?$")
 NEXT_VALUE = re.compile(rf"\s*(?:{QUOTED}|{BARE})")
 AFTER_NAME = re.compile(rf"{IS}(?:{QUOTED}|{BARE})")
@@ -123,6 +124,8 @@ def find_secrets(text):
     for a, b, label in join(found):  # merged first, so a long chain is walked once
         if b <= done:
             continue
+        if label == "REDACTED" and (rest := REST.match(text, b)):
+            b = rest.end()
         while name := ENDS_IN_NAME.search(text[max(a, b - 80):b]):
             more = (NEXT_VALUE if name[0].rstrip()[-1] in ":=>" else AFTER_NAME).match(text, b)
             if not more:
@@ -340,11 +343,13 @@ def cmd_selftest(_):
                   "authorization==Bearer zq1zq1zq1zq1zq1zq1", "token=>'a zq1'", 'password := "a zq1"', "DB_PASS=a|password='b zq1'",
                   'helm --set API_TOKENS=abc1,db_password="correct horse zq1"', "API_TOKENS=abc1,DB_PASSWORD: zq1", '{"cmd":"curl -b sid=abc1","db_password":"a zq1"}',
                   "mysql -u r -pabc,db_password='a zq1'", "x --token a,client_secret='b zq1'",
-                  "token=a;DB_PASSWORD: zq1", "token=a,secret := zq1", 'authorization=="a zq1"', "token: Basic zq1", "token=a;secret: b;password: 'c zq1'", "MY_SECRETS=a;zq1", "MY_SECRETS=a]MY_SECRETS='b zq1'", "x --token a}--token 'b zq1'", 'curl -u bob:"zq1" h', "DB_PASS=a&zq1", 'token=\u202e"b zq1"', "password:\x00|\n  zq1\n"):  # L-13
+                  "token=a;DB_PASSWORD: zq1", "token=a,secret := zq1", 'authorization=="a zq1"', "token: Basic zq1", "token=a;secret: b;password: 'c zq1'", "curl -u 'bob:Xk9\"zq1' https://h", '{"password":"my dog\\"zq1","user":"bob"}', """password='it is'"'"'zq1'""", 'Authorization: Basic a"zq1',
+                  "MY_SECRETS=a;zq1", "MY_SECRETS=a]MY_SECRETS='b zq1'", "x --token a}--token 'b zq1'", 'curl -u bob:"zq1" h', "DB_PASS=a&zq1", 'token=\u202e"b zq1"', "password:\x00|\n  zq1\n"):  # L-13
             assert "zq1" not in redact(s), redact(s)
         for s in ("Fetching token\rghp_" + "zq1" * 10, "x\x00sk-" + "zq1" * 8, "a\u200eAKIA" + "ZQ1A" * 4, "\x1bpassword=zq1", "a\x07Bearer " + "zq1" * 6):
             assert "zq1" not in redact(s).lower(), redact(s)  # L-13: a control character can be all that separates a token
         assert redact("AccountKey=YWJj==; next") == "AccountKey=[REDACTED] next" and redact("token=YWJj= next") == "token=[REDACTED] next"
+        assert redact("https://bob:zq@host/path") == "https://bob:[REDACTED-PASSWORD]@host/path"
         for s in ("token=zq", "https://a:zq@h", "a Bearer " + "zq" * 10):
             assert redact(redact(s)) == redact(s), "redacting twice changes nothing"
         cost = "MAX_TOKENS=4096, git checkout -b fix/x, mkdir -p a/b, mysql -h h db, PASS=12 FAIL=0, docker run -u 1000:1000, reasoning_token: 40, https://h:8080/a@b, pass: 12, git push -u origin main, tokens: 38000, token_count=5, input_token=500,output_token=9, --max-token 5, --max-tokens 500"

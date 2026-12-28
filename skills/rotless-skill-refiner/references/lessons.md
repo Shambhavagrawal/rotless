@@ -34,9 +34,9 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 
 ## L-2026-12-28-6: unquoted secrets with punctuation are redacted whole
 - From: n-20261228081029-6793 (failure; affaan-m/ECC 4a74987 had fixed the same gap) · verdict: fix
-- Change: Start: a second step removes what is left of an unquoted value, up to a space, the next `key=` or closing brackets (scripts/notes.py SECRETS)
+- Change: Start: an unquoted value runs up to a space, the next `, name:` or closing brackets (scripts/notes.py BARE)
 - Check: notes.py selftest (the new assertion fails with the old pattern, passes now)
-- Why: `password=ab;cd` kept `;cd`. A secret that itself contains `;word=` came later (L-2026-12-28-9). Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input), so the step only removes text
+- Why: `password=ab;cd` kept `;cd`. A secret that itself contains `;word=` came later (L-2026-12-28-9). Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input); L-2026-12-28-13 has the design that ended this
 
 ## L-2026-12-28-7: the documented close command works
 - From: n-20261228081029-b29a (failure) · verdict: fix
@@ -52,7 +52,7 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 
 ## L-2026-12-28-9: a secret containing `;word=` is redacted whole
 - From: the limit left open by L-2026-12-28-6 · verdict: fix
-- Change: Start: the second step no longer stops at an unquoted `,word=` or `;word=`, or at a bracket with more text after it (scripts/notes.py SECRETS)
+- Change: Start: an unquoted value no longer ends at `,word=` or `;word=` without a space, or at a bracket with more text after it (scripts/notes.py BARE)
 - Check: notes.py selftest (the new assertions fail on snapshot 20261228-085357, pass now)
 - Why: `token=ab;cd=ef` kept `cd=ef`. Losing harmless text next to a secret is the cheaper mistake. An unquoted secret with a space in it still can't be recognised, and neighbouring compact JSON can be removed with a secret
 
