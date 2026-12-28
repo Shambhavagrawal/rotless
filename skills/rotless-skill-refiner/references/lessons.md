@@ -34,9 +34,9 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 
 ## L-2026-12-28-6: unquoted secrets with punctuation are redacted whole
 - From: n-20261228081029-6793 (failure; affaan-m/ECC 4a74987 had fixed the same gap) · verdict: fix
-- Change: Start: a second step removes what is left of an unquoted value, up to a space, the next `key=` or closing brackets (scripts/notes.py SECRETS)
+- Change: Start: an unquoted value runs up to a space, the next `, name:` or closing brackets (scripts/notes.py BARE)
 - Check: notes.py selftest (the new assertion fails with the old pattern, passes now)
-- Why: `password=ab;cd` kept `;cd`. A secret that itself contains `;word=` came later (L-2026-12-28-9). Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input), so the step only removes text
+- Why: `password=ab;cd` kept `;cd`. A secret that itself contains `;word=` came later (L-2026-12-28-9). Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input); L-2026-12-28-13 has the design that ended this
 
 ## L-2026-12-28-7: the documented close command works
 - From: n-20261228081029-b29a (failure) · verdict: fix
@@ -52,7 +52,7 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 
 ## L-2026-12-28-9: a secret containing `;word=` is redacted whole
 - From: the limit left open by L-2026-12-28-6 · verdict: fix
-- Change: Start: the second step no longer stops at an unquoted `,word=` or `;word=`, or at a bracket with more text after it (scripts/notes.py SECRETS)
+- Change: Start: an unquoted value no longer ends at `,word=` or `;word=` without a space, or at a bracket with more text after it (scripts/notes.py BARE)
 - Check: notes.py selftest (the new assertions fail on snapshot 20261228-085357, pass now)
 - Why: `token=ab;cd=ef` kept `cd=ef`. Losing harmless text next to a secret is the cheaper mistake. An unquoted secret with a space in it still can't be recognised, and neighbouring compact JSON can be removed with a secret
 
@@ -76,6 +76,12 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 
 ## L-2026-12-28-13: private keys come first, and traces.py misses fewer runs
 - From: independent code reviews of PR 5, 2026-12-28 · verdict: fix
-- Change: Start: private keys first, then the original patterns, then new steps that only remove more; the whole list runs on the raw text and again without control characters; more formats are covered (passwords in URLs, Authorization, cookies, `curl -u`, PowerShell, escaped JSON). `traces.py` counts quoted paths with spaces and `python -m scripts.x`, keeps messages with images and messages typed mid-run, joins a fork to its parent, and marks background commands. Continue: `input_token=500` stays readable
+- Change: Start: every pattern reads the original text on its own, with and without control characters, and whatever any of them finds is hidden; more formats are covered (passwords in URLs, Authorization, cookies, `curl -u`, PowerShell, escaped JSON). `traces.py` counts quoted paths with spaces and `python -m scripts.x`, keeps messages with images and messages typed mid-run, joins a fork to its parent, and marks background commands. Continue: `input_token=500` stays readable
 - Check: notes.py and traces.py selftests (the new assertions fail on the version before, pass now)
-- Why: `PRIVATE_KEY=-----BEGIN…` lost only its first line, and later a new step swallowed the next name with its opening quote and left that secret in view. Patching one pattern at a time brought the same mistake back four times; the order rules it out. Stripping a carriage return first had also joined a token to the word before it. Compare old and new on realistic formats, control characters included, not only on random ones
+- Why: `PRIVATE_KEY=-----BEGIN…` lost only its first line, and later a new step swallowed the next name with its opening quote and left that secret in view. Patching one pattern at a time, then ordering them, brought the same mistake back five times; patterns that never see each other's edits rule it out. Stripping a carriage return first had also joined a token to the word before it. Compare old and new on realistic formats, control characters included, not only on random ones
+
+## L-2026-12-28-14: more secret formats, Codex sessions and uv
+- From: n-20261228105849-3291, n-20261228105849-4295 (missing) · verdict: fix
+- Change: Start: `MY_TOKENS=`, PGP private keys, `curl -b`, Digest headers and `mysql -p` are redacted (scripts/notes.py). A name at the end of an unquoted value (`token=a;DB_PASSWORD: b`) hides the next value too. `traces.py` reads Codex sessions too, counts `uv run`, and ignores a command that is only echoed. Continue: `MAX_TOKENS=4096` and `git checkout -b` stay readable
+- Check: notes.py and traces.py selftests (the new assertions fail on the version before, pass now). The Codex reader also ran on 785 real session files
+- Why: found by the independent reviews of PR 5 and of this release; a Codex user got no history at all

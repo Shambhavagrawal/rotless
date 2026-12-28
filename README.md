@@ -24,7 +24,7 @@ rotless is four [Agent Skills](https://agentskills.io) that deal with both, for 
 | rotless-github-research | Before you build, it searches for repos, packages and tools that already do the job: code search, repo search, commits and issues on GitHub, plus 21 other sources such as npm, crates.io, Docker Hub, Hugging Face models and papers, and the MCP Registry. It verifies each GitHub repo it reports (activity, health, real code), checks other hits by hand, and tells you what to reuse, what to borrow and where the gap is. |
 | rotless-skill-creator | Builds the skill: a failing baseline first, an interview, the draft, test cases run with and without the skill, a review viewer, trigger tuning, and spec and portability validation. Test runs are real agent sessions on your account, so they use its quota. |
 | rotless-skill-modernizer | Keeps the skill accurate as the world changes. Its `rotless.json` lists the CLIs, APIs, MCP servers, repos, docs and limits the skill relies on, each with a check, and a coverage check flags anything the text mentions that the list misses. `check` tells you what drifted and the line to fix. It runs only when you ask; when a skill you own hasn't been updated or checked for 15 days, it offers a check at the end of a task. New repos in the skill's space stay listed until you've looked at what they offer. |
-| rotless-skill-refiner | Improves the skill from real use: fixes when something went wrong, and optimizations when it worked but could be faster, cheaper or simpler. You log notes while you work, and a retro turns them into small edits, each with a check. A fix must fail on the old skill and pass on the new one; an optimization must measure better on the same test cases with nothing worse. Each pass leaves the next one better. |
+| rotless-skill-refiner | Improves the skill from real use: fixes when something went wrong, and optimizations when it worked but could be faster, cheaper or simpler. You log notes while you work, and it reads your past Claude Code and Codex sessions for problems nobody logged; a retro turns both into small edits, each with a check. A fix must fail on the old skill and pass on the new one; an optimization must measure better on the same test cases with nothing worse. Each pass leaves the next one better. |
 
 ```
 idea ─► research ─► create ─► use ◄───────────────────────┐
@@ -139,11 +139,10 @@ Not verified yet:
 - Triggering on other agents. The test sets are in each skill's `evals/trigger-eval.json`.
 - Test runs on Antigravity, Gemini CLI, GitHub Copilot, OpenCode and Cursor; [docs/harnesses.md](docs/harnesses.md) shows how to probe one first.
 - macOS.
-- The refiner's fresh-context review before it shows you a lesson; it needs an agent that can start subagents.
 
 ## Dogfooded
 
-rotless maintains itself with its own tools, and every skill has its own `rotless.json` and field-notes footer. That has produced 73 lessons so far, from real use and from code reviews. Each lesson has a check that failed before its fix and passes now, and CI runs all of them. The first came from the refiner itself: it caught the modernizer failing to start npm-installed CLIs on Windows. Each skill's `references/lessons.md` lists its lessons.
+rotless maintains itself with its own tools, and every skill has its own `rotless.json` and field-notes footer. That has produced 76 lessons so far, from real use and from code reviews. Each lesson has a check that failed before its fix and passes now, and CI runs all of them. The first came from the refiner itself: it caught the modernizer failing to start npm-installed CLIs on Windows. Each skill's `references/lessons.md` lists its lessons.
 
 ## More
 
