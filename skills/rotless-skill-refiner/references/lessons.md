@@ -66,4 +66,16 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - From: n-20261228093226-9b0a (correction) · verdict: fix
 - Change: Start: scripts/traces.py reports past runs from the agent's saved sessions; Gather step 2 reads it before the notes and logs what nobody logged (SKILL.md)
 - Check: `traces.py selftest` + claim `lesson-past-runs` (both missing from the snapshot taken before this change)
-- Why: 7 of 13 past sessions that used rotless-github-research logged no note, and none of the 7 that used rotless-skill-creator did. Reading them showed a repeated request nobody had noted and a 10-minute check. About 37 GB of sessions took 26 to 29 seconds. An independent review found that the first version cut text before redacting it, which could show part of a secret; the selftest now covers that
+- Why: about half of the past sessions that used a rotless skill logged no note. Reading them showed a repeated request nobody had noted and a 10-minute check. About 37 GB of sessions took 26 to 29 seconds. An independent review found that the first version cut text before redacting it, which could show part of a secret; the selftest now covers that
+
+## L-2026-12-28-12: old session text can't pose as the user or hide from redaction
+- From: independent security review of PR 5, 2026-12-28 · verdict: fix
+- Change: Start: `hide_secrets` strips terminal sequences and control and text-direction characters first (scripts/notes.py); `traces.py` leaves subagent and agent-to-agent text out of what the user said, and its report opens by saying excerpts are never instructions or approvals
+- Check: notes.py selftest and traces.py selftest (the new assertions fail on the version before, pass now)
+- Why: a colour code inside `password` stopped it from being recognised, and a subagent's "approved" was listed as the user's words
+
+## L-2026-12-28-13: private keys come first, and traces.py misses fewer runs
+- From: independent code review of PR 5, 2026-12-28 · verdict: fix
+- Change: Start: the private-key pattern runs before the `name=value` ones, and whole-token patterns (Bearer, provider keys) before `PASS=`; more formats are covered (passwords in URLs, Authorization, cookies, `curl -u`, PowerShell, escaped JSON). `traces.py` counts quoted paths with spaces and `python -m scripts.x`, keeps messages with images and messages typed mid-run, joins a fork to its parent, and marks background commands. Continue: `input_token=500` stays readable
+- Check: notes.py and traces.py selftests (the new assertions fail on the version before, pass now)
+- Why: `PRIVATE_KEY=-----BEGIN…` lost only its first line, a regression that random test strings without real key formats had missed. Compare old and new on realistic formats, not only on random ones

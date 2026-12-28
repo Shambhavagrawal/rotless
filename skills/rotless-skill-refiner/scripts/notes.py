@@ -34,29 +34,40 @@ CLOSE_AS = ["resolved", "rejected", "routed", "duplicate"]
 MAX_FIELD = 2000
 
 # names that hold a secret, with any prefix: DB_PASSWORD, client_secret, accessToken, AWS_SECRET_ACCESS_KEY. Not `tokens`
-# or `token_count`, which notes use for costs (lesson L-2026-12-28-10)
-KEY = r"\w*(?:password|passwd|passphrase|secret|token|(?:api|access|private)[_-]?key)(?:[_-]?(?:access[_-]?)?key)?"
+# `token_count` or `input_token`, which notes use for costs (lesson L-2026-12-28-10)
+COUNT = r"(?:input|output|prompt|completion|total|max|min|per|cache\w*)[_-]?token\b"
+KEY = rf"(?!{COUNT})\w*(?:passwords?|passwd|passphrase|pwd|secret|token|(?:api|access|private|account)[_-]?key)(?:[_-]?(?:access[_-]?)?key(?:_base)?)?"
 
 SECRETS = [
+    # first: the steps below would take the BEGIN line after `PRIVATE_KEY=` for the value and leave the key itself
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[REDACTED-PRIVATE-KEY]"),
     (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[REDACTED-GITHUB-TOKEN]"),
     (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-KEY]"),
     (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), "[REDACTED-SLACK-TOKEN]"),
+    (re.compile(r"\b(?:npm_[A-Za-z0-9]{30,}|glpat-[\w-]{16,}|hf_[A-Za-z0-9]{20,}|[srp]k_(?:live|test)_\w{10,}|AIza[\w-]{30,}|"
+                r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*)"), "[REDACTED-TOKEN]"),
+    (re.compile(r"(://[^\s:/@]*:)[^\s@/]+@"), r"\1[REDACTED]@"),  # https://user:password@host
+    (re.compile(r"(?i)\b(authorization[\"']?\s*[:=]\s*[\"']?(?:(?:basic|bearer|token|digest)\s+)?)(?!\[REDACTED)[^\s\"']+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)\b((?:set-)?cookie[\"']?\s*:\s*)[^\n]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?<!\S)((?:-u|--user)[ =]+[\"']?[^\s:\"']+:)[^\s\"']+"), r"\1[REDACTED]"),  # curl -u user:password
+    (re.compile(r"(?i)(ConvertTo-SecureString\s+(?:-String\s+)?)(?:\"[^\"]*\"|'[^']*'|[^\s-]\S*)"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)\b({KEY}\\+[\"']\s*:\s*\\+[\"'])(?:(?!\\+[\"']).)+"), r"\1[REDACTED]"),  # JSON inside a JSON string
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"), "Bearer [REDACTED]"),
+    (re.compile(r"\b(\w*PASS=)(?:\"[^\"]*\"|'[^']*'|[^\s;&]+)"), r"\1[REDACTED]"),  # capitals only: "pass: 12" is a test result
     # also JSON / dict style: "token": "x", 'api_key': 'x' (lesson L-2026-11-02-1)
     # `:=`, `=>` and YAML blocks are left to the steps below: here the symbol would be taken for the value
-    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(?![=>]|[|>][-+]?[ \t]*\n)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
+    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(?![=>]|[|>][-+\d]*[ \t]*\n)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
     # the steps from here on only remove text, so they can't uncover what the line above hid
-    (re.compile(rf"(?i)\b({KEY}[\"']?[ \t]*:[ \t]*)[|>][-+]?[ \t]*\n(?:[ \t]+\S.*(?:\n|$))+"), r"\1[REDACTED]\n"),  # YAML block
+    (re.compile(rf"(?i)\b({KEY}[\"']?[ \t]*:[ \t]*)[|>][-+\d]*[ \t]*\n(?:[ \t]*\n)*(?:[ \t]+\S.*(?:\n|$))+"), r"\1[REDACTED]\n"),  # YAML block
     (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?:\"[^\"]*\"|'[^']*')"), r"\1[REDACTED]"),
     (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?!\[REDACTED)[^\s,;}}\])]+"), r"\1[REDACTED]"),
     (re.compile(rf"(?i)\b({KEY}[\"']?[:=])[,;}}\])]+(?=[^\s,;}}\])\"'])"), r"\1[REDACTED]"),  # value starting with , ; or a bracket
-    (re.compile(rf"(?i)(?<![\w-])(--(?:\w+-)*{KEY}[ \t]+)(?!-|\[REDACTED)(?:\"[^\"]*\"|'[^']*'|\S+)"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)(?<![\w-])(--?(?!{COUNT})(?:\w+-)*{KEY}[ \t]+)(?!-|\[REDACTED)(?:\"[^\"]*\"|'[^']*'|\S+)"), r"\1[REDACTED]"),
     # the rest of an unquoted value with , ; } ] ) in it, up to a space, the next quoted "key": or closing brackets
     # (lessons L-2026-12-28-6 and 9)
     (re.compile(r"(?<=\[REDACTED\])(?:(?![,;](?:\s+[\"']?[\w.-]+[\"']?|[\"'][\w.-]+[\"'])\s*[:=])"
                 r"(?!(?<![}\])])[}\])]+[\"']?(?:\s|$|[,;](?:\s|$|[\"'{\[])))\S)+"), ""),
-    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S), "[REDACTED-PRIVATE-KEY]"),
 ]
 
 
@@ -73,10 +84,21 @@ def registry():
     return legacy if legacy.is_dir() else Path.home() / ".skill-registry"
 
 
-def redact(text):
-    text = text or ""
+# terminal sequences (colours, window titles), then other control and text-direction characters: they can change what a
+# reader sees, and one inside a name stops the patterns above from matching (lesson L-2026-12-28-12)
+CONTROL = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b.|[\x00-\x08\x0b-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def hide_secrets(text):
+    """Call this before text is cut or joined: half a token, or a flattened block, no longer looks like a secret."""
+    text = CONTROL.sub("", text or "")
     for pat, repl in SECRETS:
         text = pat.sub(repl, text)
+    return text
+
+
+def redact(text):
+    text = hide_secrets(text)
     return text if len(text) <= MAX_FIELD else text[:MAX_FIELD] + " …[truncated]"
 
 
@@ -246,7 +268,13 @@ def cmd_selftest(_):
         for s in ("DB_PASSWORD=zq1", "client_secret: 'zq 1'", '"accessToken":"zq1"', "AWS_SECRET_ACCESS_KEY=zq1", "x := zq0; token := zq1",
                   "password => 'zq 1'", "cli --db-password zq1", "token=;zq1", "password: |\n  zq1\n  zq2\nuser: bob"):  # L-2026-12-28-10
             assert "zq1" not in redact(s) and "zq2" not in redact(s) and " 1'" not in redact(s), redact(s)
-        cost = "tokens: 38000, token_count=5, --max-tokens 500"
+        for s in ("https://bob:zq1@h/x", "Authorization: Basic zq1", "Cookie: a=zq1; b=zq1", '{\\"token\\":\\"zq1\\"}', "curl -u a:zq1 h", "x -Password zq1",
+                  "Pwd=zq1;", "DB_PASS=zq1", "DB_PASS='a zq1'", "DB_PASS=Bearer zq1zq1zq1zq1zq1zq1", "AccountKey=zq1==", 'ConvertTo-SecureString "zq1" -AsPlainText', "npm_" + "zq1" * 12, "glpat-" + "zq1" * 6,
+                  "eyJhbGciOiJ9.eyJzcTEiOjF9.zq1", "password: |\n\n  zq1\nx: y", "-----BEGIN PRIVATE KEY-----\nzq1", "password: |2-\r\n\r\n  zq1\r\nx: y",
+                  "PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nzq1\n-----END RSA PRIVATE KEY-----", 'k: "-----BEGIN PRIVATE KEY-----\\nzq1\\n-----END PRIVATE KEY-----"', "pass\x1b[0mword\x1b[1m=zq1"):  # L-12
+            assert "zq1" not in redact(s), redact(s)
+        assert redact("a\x1b]0;t\x07b\x9b\u202ec\td\n") == "abc\td\n"
+        cost = "https://h:8080/a@b, pass: 12, git push -u origin main, tokens: 38000, token_count=5, input_token=500,output_token=9, --max-token 5, --max-tokens 500"
         assert redact(cost) == cost, redact(cost)
         js2 = redact('[{"password":"x1","mode":"fast"},{"user":"bob"}]')
         assert js2 == '[{"password":[REDACTED],"mode":"fast"},{"user":"bob"}]', js2
@@ -266,7 +294,7 @@ def cmd_selftest(_):
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0 and any(snap.rglob("SKILL.md"))
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0  # twice in the same second
         assert not any(snap.rglob(".git")), "snapshots must skip .git"
-        print("selftest: 19 checks passed")
+        print("selftest: 21 checks passed")
         return 0
     finally:
         if old is None:

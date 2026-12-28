@@ -8,24 +8,24 @@ Avoid: hooks and daemons as the core (most common bug class: Windows, env vars, 
 Differentiator: hook-free capture through a footer inside each owned skill; one check per lesson, failing on the old skill and passing on the new; shared checks with rotless-skill-modernizer so one `check` runs the whole ratchet; preferences routed to the user's memory instead of the shared skill; for other people's skills, a drafted upstream issue instead of an edit.
 
 ## Repos
-| repo | role | ★ | last substantive commit | license | take |
-|---|---|---|---|---|---|
-| `BayramAnnakov/claude-reflect` | direct match (capture) | 1915 | 2026-10-03 | MIT | `scripts/lib/reflect_utils.py` correction regex tables + false-positive filters; `commands/reflect.md` skill-vs-CLAUDE.md routing; avoid guardrail-before-FP ordering (#43) |
-| `rohitg00/pro-workflow` | direct match (apply) | 2940 | 2026-09-29 | none (MIT in package.json only) | ideas only: `skills/skill-optimizer/SKILL.md` edit budget 3/2/3, frozen held-out set from past corrections, rejection buffer; avoid auto-overwrite |
-| `Bennyoooo/skillmaxxing` | direct match (gate) | 24 | 2026-10-17 | MIT | `skill-maxing-plugin/skills/optimize-skill/SKILL.md` typed edits (op, target, sourceType), trusted:false until promoted; `src/eval/schema.ts` |
-| `selftune-dev/selftune` | partial | 18 | 2026-09-02 | MIT | `packages/runtime/evolution/validate-proposal.ts`, `packages/runtime/evolution/rollback.ts`; "regex only prioritizes review" |
-| `affaan-m/ECC` | partial | 295013 | 2026-10-30 | MIT | `skills/continuous-learning-v2/agents/observer.md` confidence + decay for deciding which gaps are real; never edits existing skills |
-| `kayba-ai/agentic-context-engine` | borrowed idea | 2605 | 2026-09-21 | Apache-2.0 | `ace/implementations/prompts.py` SkillManager rules (one trigger + one action, 15-50 words, 4-condition broadening gate); `ace/core/skillbook.py` rule record with counters; `ace/deduplication/prompts.py` |
-| `ace-agent/ace` | borrowed idea | 1418 | 2026-08-24 | Apache-2.0 | `ace/prompts/reflector.py`, `ace/prompts/curator.py` delta-only curation |
-| `gepa-ai/gepa` | borrowed idea | 7242 | 2026-10-31 | MIT | `src/gepa/strategies/instruction_proposal.py` reflection prompt; `src/gepa/strategies/acceptance.py` strict-improvement acceptance |
-| `NousResearch/hermes-agent-self-evolution` | adjacent | 5624 | 2026-06-17 | none | ideas only: `evolution/core/constraints.py` size cap, at most 20% growth, PR not commit |
-| `ECNU-ICALK/AutoSkill` | adjacent | 609 | 2026-05-10 | none (MIT badge only) | ideas only: four-way triage discard/improve/merge/create, patch-version bump |
-| `AMAP-ML/SkillClaw` | adjacent (cautionary) | 2737 | 2026-10-21 | MIT | failure modes: autonomous rewrite, config mutation (#71), path traversal (#68) |
-| `ZainRizvi/git-workflow-guards` | borrowed idea + name collision | 0 | 2026-10-31 | MIT | `skills/ratchet-harness/SKILL.md` guard before fix, rules never silently removed; owns the names ratchet-retro and ratchet-harness |
-| `alibaba/skill-up` | adjacent | 1408 | 2026-10-27 | Apache-2.0 | evaluation + evolution engine; possible optional backend for running refiner checks |
-| `nhunsaker/github-triage-agent-tutorial` | adjacent (other domain) | 4 | 2026-10-25 | none | ideas only, nothing taken: its flywheel chapter (`docs/tutorial/08-build-the-flywheel.md` at cd06fb3) diffs the bot's decision against the human's labels at close, dedups corrections on (issue, dimension), counts bot-to-human pairs and proposes a rule from a cluster of agreeing corrections. The refiner already covers this with field notes, `notes.py stats` hot spots and a check per lesson; notes are free text, so there is no from/to pair to count |
-| `alchaincyf/darwin-skill` | direct match (optimize) | 7482 | 2026-12-24 | MIT | names the evidence grade of a result (static check, read, blind run, real environment); held-out cases run only at the end (adopted, L-2026-12-28-8); evidence grades not adopted yet |
-| `assassin808/learn-from-lessons` | adjacent (capture) | 41 | 2026-11-09 | MIT | mines lessons from past session transcripts, each linked to its turn; not adopted yet |
+| repo | role | ★ | last substantive commit | take |
+|---|---|---|---|---|
+| `BayramAnnakov/claude-reflect` | direct match (capture) | 1915 | 2026-10-03 | `scripts/lib/reflect_utils.py` correction regex tables + false-positive filters; `commands/reflect.md` skill-vs-CLAUDE.md routing; avoid guardrail-before-FP ordering (#43) |
+| `rohitg00/pro-workflow` | direct match (apply) | 2940 | 2026-09-29 | ideas only: `skills/skill-optimizer/SKILL.md` edit budget 3/2/3, frozen held-out set from past corrections, rejection buffer; avoid auto-overwrite |
+| `Bennyoooo/skillmaxxing` | direct match (gate) | 24 | 2026-10-17 | `skill-maxing-plugin/skills/optimize-skill/SKILL.md` typed edits (op, target, sourceType), trusted:false until promoted; `src/eval/schema.ts` |
+| `selftune-dev/selftune` | partial | 18 | 2026-09-02 | `packages/runtime/evolution/validate-proposal.ts`, `packages/runtime/evolution/rollback.ts`; "regex only prioritizes review" |
+| `affaan-m/ECC` | partial | 295013 | 2026-10-30 | `skills/continuous-learning-v2/agents/observer.md` confidence + decay for deciding which gaps are real; never edits existing skills |
+| `kayba-ai/agentic-context-engine` | borrowed idea | 2605 | 2026-09-21 | `ace/implementations/prompts.py` SkillManager rules (one trigger + one action, 15-50 words, 4-condition broadening gate); `ace/core/skillbook.py` rule record with counters; `ace/deduplication/prompts.py` |
+| `ace-agent/ace` | borrowed idea | 1418 | 2026-08-24 | `ace/prompts/reflector.py`, `ace/prompts/curator.py` delta-only curation |
+| `gepa-ai/gepa` | borrowed idea | 7242 | 2026-10-31 | `src/gepa/strategies/instruction_proposal.py` reflection prompt; `src/gepa/strategies/acceptance.py` strict-improvement acceptance |
+| `NousResearch/hermes-agent-self-evolution` | adjacent | 5624 | 2026-06-17 | ideas only: `evolution/core/constraints.py` size cap, at most 20% growth, PR not commit |
+| `ECNU-ICALK/AutoSkill` | adjacent | 609 | 2026-05-10 | ideas only: four-way triage discard/improve/merge/create, patch-version bump |
+| `AMAP-ML/SkillClaw` | adjacent (cautionary) | 2737 | 2026-10-21 | failure modes: autonomous rewrite, config mutation (#71), path traversal (#68) |
+| `ZainRizvi/git-workflow-guards` | borrowed idea + name collision | 0 | 2026-10-31 | `skills/ratchet-harness/SKILL.md` guard before fix, rules never silently removed; owns the names ratchet-retro and ratchet-harness |
+| `alibaba/skill-up` | adjacent | 1408 | 2026-10-27 | evaluation + evolution engine; possible optional backend for running refiner checks |
+| `nhunsaker/github-triage-agent-tutorial` | adjacent (other domain) | 4 | 2026-10-25 | ideas only, nothing taken: its flywheel chapter (`docs/tutorial/08-build-the-flywheel.md` at cd06fb3) diffs the bot's decision against the human's labels at close, dedups corrections on (issue, dimension), counts bot-to-human pairs and proposes a rule from a cluster of agreeing corrections. The refiner already covers this with field notes, `notes.py stats` hot spots and a check per lesson; notes are free text, so there is no from/to pair to count |
+| `alchaincyf/darwin-skill` | direct match (optimize) | 7482 | 2026-12-24 | names the evidence grade of a result (static check, read, blind run, real environment); held-out cases run only at the end (adopted, L-2026-12-28-8); evidence grades not adopted yet |
+| `assassin808/learn-from-lessons` | adjacent (capture) | 41 | 2026-11-09 | mines lessons from past session transcripts, each linked to its turn; not adopted yet |
 
 ## Queries
 - `self-improving skills`
@@ -44,5 +44,5 @@ Differentiator: hook-free capture through a footer inside each owned skill; one 
 - Papers: arXiv 2608.12851 "Practice Makes Unsafe: Skill Misevolution" (all 21 agent x method combos wrote unsafe skills; SafeEvolve write+retrieval checks cut harm 21.3% to 4.0%), arXiv 2608.27454 WikiSkill, arXiv 2603.01145 AutoSkill. Abstracts only.
 - Name check: ratchet taken (ratchet-retro, ratchet-harness); kaizen 779 SKILL.md, hone 544, whetstone 22; skill-hone and skill-kaizen 0. Chosen name: rotless-skill-refiner (repo prefix makes it unique).
 - Not deep-read (not verified, listed only): wienerdog-ai/wienerdog, luml-ai/dreamer, Samurai412/autoskill, hao-cyber/skill-evolution, haddock-development/claude-reflect-system, jose-compu/self-improving-skills.
-- Landscape follow-up 2026-11-02: the modernizer's search found nhunsaker/github-triage-agent-tutorial (created 2026-09-01, one author, no license); read README, file tree and chapter 8 at cd06fb3. Cited, nothing borrowed.
+- Landscape follow-up 2026-11-02: the modernizer's search found nhunsaker/github-triage-agent-tutorial (created 2026-09-01, one author); read README, file tree and chapter 8 at cd06fb3. Cited, nothing borrowed.
 - Unavailable: code search 10/min limit hit once (switched to grep.app).

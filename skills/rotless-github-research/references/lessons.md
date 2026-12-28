@@ -109,4 +109,4 @@ Don't prune these without new evidence:
 - From: n-20261228093227-8cde (correction, found in past sessions) · verdict: fix
 - Change: Start: the full method always searches forums and runs a second round with learned vocabulary (SKILL.md, Step 2F)
 - Check: scripts/test_offline.py L-17 + claim `lesson-community-pass`. A text guard, not a behaviour test
-- Why: the user asked for forums or deeper research about a dozen times in 18 days; some of those were for research outside this skill
+- Why: the user asked for forums or deeper research again and again; some of that was for research outside this skill

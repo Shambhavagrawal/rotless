@@ -8,18 +8,18 @@ Gap (verified across the routes below): no trigger evaluator works across agents
 Fallback: if a fork is unwanted, write a clean-room creator modelled on openai/skills' simpler 6-step creator plus superpowers' method.
 
 ## Repos
-| repo | role | ★ | last substantive commit | license | take |
-|---|---|---|---|---|---|
-| `anthropics/skills` | direct match | 186501 | 2026-10-28 | Apache-2.0 (skill LICENSE.txt) | fork the method, `skills/skill-creator/references/schemas.md`, `skills/skill-creator/agents/grader.md`, `skills/skill-creator/scripts/run_loop.py` (train/holdout split); replace `skills/skill-creator/scripts/run_eval.py` runner |
-| `openai/skills` | direct match | 28457 | 2026-06-24 | Apache-2.0 | `skills/.system/skill-creator/scripts/init_skill.py` scaffold flags; degrees-of-freedom guidance; no evals (avoid as sole basis) |
-| `obra/superpowers` | borrowed idea | 310821 | 2026-10-20 | MIT | `skills/writing-skills/SKILL.md` RED/GREEN/REFACTOR, pressure scenarios, rationalisation tables, match-form-to-failure |
-| `antongulin/opencode-skill-creator` | adjacent (port) | 192 | 2026-10-01 | Apache-2.0 | `plugin/lib/run-eval.ts` pattern: headless run + tool_use parsing, isolated temp skill, conflict guard, failure taxonomy |
-| `agentskills/agentskills` | borrowed idea | 26862 | 2026-08-09 | Apache-2.0 | `skills-ref/src/skills_ref/validator.py` rules (fields, name, lengths), reimplement in stdlib |
-| `tripleyak/SkillForge` | partial | 916 | 2026-07-29 | MIT | `scripts/run_skill_evals.py` static trigger lint (fallback), triggers.json with near_miss/holdout; avoid its single-skill simulated router |
-| `alibaba/skill-up` | adjacent | 1408 | 2026-10-27 | Apache-2.0 | optional heavy eval backend: multi-engine (claude_code, codex, qwen…), baselines, rule_based judges, imports evals.json |
-| `rpamis/comet` | adjacent | 3263 | 2026-11-01 | unknown | skill harness for evaluated workflows; not deep-read |
-| `Lasryy/forgeron` | direct match | 1 | 2026-12-09 | MIT | asks first whether a skill is the right mechanism (hook, MCP server, instructions file); not adopted yet |
-| `Odinary-AI/skill-creator-king` | direct match | 1 | 2026-12-02 | MIT | scans a target skill for credentials before reading it; read-only by default; not adopted yet |
+| repo | role | ★ | last substantive commit | take |
+|---|---|---|---|---|
+| `anthropics/skills` | direct match | 186501 | 2026-10-28 | fork the method, `skills/skill-creator/references/schemas.md`, `skills/skill-creator/agents/grader.md`, `skills/skill-creator/scripts/run_loop.py` (train/holdout split); replace `skills/skill-creator/scripts/run_eval.py` runner |
+| `openai/skills` | direct match | 28457 | 2026-06-24 | `skills/.system/skill-creator/scripts/init_skill.py` scaffold flags; degrees-of-freedom guidance; no evals (avoid as sole basis) |
+| `obra/superpowers` | borrowed idea | 310821 | 2026-10-20 | `skills/writing-skills/SKILL.md` RED/GREEN/REFACTOR, pressure scenarios, rationalisation tables, match-form-to-failure |
+| `antongulin/opencode-skill-creator` | adjacent (port) | 192 | 2026-10-01 | `plugin/lib/run-eval.ts` pattern: headless run + tool_use parsing, isolated temp skill, conflict guard, failure taxonomy |
+| `agentskills/agentskills` | borrowed idea | 26862 | 2026-08-09 | `skills-ref/src/skills_ref/validator.py` rules (fields, name, lengths), reimplement in stdlib |
+| `tripleyak/SkillForge` | partial | 916 | 2026-07-29 | `scripts/run_skill_evals.py` static trigger lint (fallback), triggers.json with near_miss/holdout; avoid its single-skill simulated router |
+| `alibaba/skill-up` | adjacent | 1408 | 2026-10-27 | optional heavy eval backend: multi-engine (claude_code, codex, qwen…), baselines, rule_based judges, imports evals.json |
+| `rpamis/comet` | adjacent | 3263 | 2026-11-01 | skill harness for evaluated workflows; not deep-read |
+| `Lasryy/forgeron` | direct match | 1 | 2026-12-09 | asks first whether a skill is the right mechanism (hook, MCP server, instructions file); not adopted yet |
+| `Odinary-AI/skill-creator-king` | direct match | 1 | 2026-12-02 | scans a target skill for credentials before reading it; read-only by default; not adopted yet |
 
 ## Queries
 - `skill creator`

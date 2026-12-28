@@ -2,7 +2,7 @@
   "skill": "rotless-github-research",
   "verified": {
     "date": "2026-12-28",
-    "note": "gh 2.108.0, selftest --quick passes; upstream headlines and cited folders read; 21 new repos triaged, 2 watched"
+    "note": "gh 2.108.0; upstream read 2026-12-28, nothing new to borrow"
   },
   "deps": [
     {
