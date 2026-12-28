@@ -60,7 +60,7 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - From: independent review of L-2026-12-28-9, 2026-12-28 · verdict: fix
 - Change: Start: `KEY` matches a secret's name with any prefix (`DB_PASSWORD`, `client_secret`, `accessToken`, `AWS_SECRET_ACCESS_KEY`); `:=`, `=>`, `--password X`, YAML blocks and values starting with a delimiter are covered (scripts/notes.py). Continue: token counts such as `tokens: 38000` stay readable
 - Check: notes.py selftest (the new assertions fail on snapshot 20261228-085357, pass now)
-- Why: the pattern needed the bare word, so `DB_PASSWORD=…` was stored in full. Compared with the original pattern on about 390,000 random inputs, 3 came out worse, all of them several secrets run together with unbalanced quotes
+- Why: the pattern needed the bare word, so `DB_PASSWORD=…` was stored in full
 
 ## L-2026-12-28-11: a retro reads past runs, not only notes
 - From: n-20261228093226-9b0a (correction) · verdict: fix
@@ -75,7 +75,7 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - Why: a colour code inside `password` stopped it from being recognised, and a subagent's "approved" was listed as the user's words
 
 ## L-2026-12-28-13: private keys come first, and traces.py misses fewer runs
-- From: independent code review of PR 5, 2026-12-28 · verdict: fix
-- Change: Start: the private-key pattern runs before the `name=value` ones, and whole-token patterns (Bearer, provider keys) before `PASS=`; more formats are covered (passwords in URLs, Authorization, cookies, `curl -u`, PowerShell, escaped JSON). `traces.py` counts quoted paths with spaces and `python -m scripts.x`, keeps messages with images and messages typed mid-run, joins a fork to its parent, and marks background commands. Continue: `input_token=500` stays readable
+- From: independent code reviews of PR 5, 2026-12-28 · verdict: fix
+- Change: Start: private keys first, then the original patterns on untouched text, then new steps that only remove more; more formats are covered (passwords in URLs, Authorization, cookies, `curl -u`, PowerShell, escaped JSON). `traces.py` counts quoted paths with spaces and `python -m scripts.x`, keeps messages with images and messages typed mid-run, joins a fork to its parent, and marks background commands. Continue: `input_token=500` stays readable
 - Check: notes.py and traces.py selftests (the new assertions fail on the version before, pass now)
-- Why: `PRIVATE_KEY=-----BEGIN…` lost only its first line, a regression that random test strings without real key formats had missed. Compare old and new on realistic formats, not only on random ones
+- Why: `PRIVATE_KEY=-----BEGIN…` lost only its first line, and later a new step swallowed the next name with its opening quote and left that secret in view. Patching one pattern at a time brought the same mistake back four times; the order rules it out. Compare old and new on realistic formats, not only on random ones

@@ -35,30 +35,41 @@ MAX_FIELD = 2000
 
 # names that hold a secret, with any prefix: DB_PASSWORD, client_secret, accessToken, AWS_SECRET_ACCESS_KEY. Not `tokens`
 # `token_count` or `input_token`, which notes use for costs (lesson L-2026-12-28-10)
-COUNT = r"(?:input|output|prompt|completion|total|max|min|per|cache\w*)[_-]?token\b"
+COUNT = r"(?:input|output|prompt|completion|reasoning|total|max|min|per|cache\w*)[_-]?token\b"
 KEY = rf"(?!{COUNT})\w*(?:passwords?|passwd|passphrase|pwd|secret|token|(?:api|access|private|account)[_-]?key)(?:[_-]?(?:access[_-]?)?key(?:_base)?)?"
 
+def value(m):
+    """`name=value`: after `:=`, `=>` or a YAML `|`, the symbol was taken for the value, so mark what still has to go."""
+    v, body = m[3], m[3].lstrip("=>")
+    mark = "\x00" if not body or re.fullmatch(r"[|>][-+\d]*", v) else ""
+    if v[0] in "=>" and body[:1] in ('"', "'") and body[0] not in body[1:]:
+        mark = "\x01" if body[0] == '"' else "\x02"
+    return m[1] + m[2] + "[REDACTED]" + mark
+
+
+# Order matters. A step that takes too much can swallow the next name and its opening quote, and leave that secret in
+# view. So the oldest steps run first, on untouched text, and every later step only removes more (lesson L-2026-12-28-13).
 SECRETS = [
-    # first: the steps below would take the BEGIN line after `PRIVATE_KEY=` for the value and leave the key itself
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[REDACTED-PRIVATE-KEY]"),
     (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[REDACTED-GITHUB-TOKEN]"),
     (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-KEY]"),
     (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), "[REDACTED-SLACK-TOKEN]"),
+    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"), "Bearer [REDACTED]"),
+    # also JSON / dict style: "token": "x", 'api_key': 'x' (lesson L-2026-11-02-1)
+    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), value),
+    # from here on, steps only remove text
+    (re.compile(r"\x00[ \t]*\n(?:[ \t]*\n)*(?:[ \t]+\S.*(?:\n|$))+"), "\n"),  # the block after `password: |`
+    (re.compile(r"\x00[ \t]*(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s,;}\])]+)|\x01[^\"\n]*\"|\x02[^'\n]*'|[\x00-\x02]"), ""),
     (re.compile(r"\b(?:npm_[A-Za-z0-9]{30,}|glpat-[\w-]{16,}|hf_[A-Za-z0-9]{20,}|[srp]k_(?:live|test)_\w{10,}|AIza[\w-]{30,}|"
                 r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*)"), "[REDACTED-TOKEN]"),
     (re.compile(r"(://[^\s:/@]*:)[^\s@/]+@"), r"\1[REDACTED]@"),  # https://user:password@host
     (re.compile(r"(?i)\b(authorization[\"']?\s*[:=]\s*[\"']?(?:(?:basic|bearer|token|digest)\s+)?)(?!\[REDACTED)[^\s\"']+"), r"\1[REDACTED]"),
     (re.compile(r"(?i)\b((?:set-)?cookie[\"']?\s*:\s*)[^\n]+"), r"\1[REDACTED]"),
-    (re.compile(r"(?<!\S)((?:-u|--user)[ =]+[\"']?[^\s:\"']+:)[^\s\"']+"), r"\1[REDACTED]"),  # curl -u user:password
+    (re.compile(r"(?<!\S)((?:-u|--user)[ =]+[\"']?(?!\d+:\d+\b)[^\s:\"']+:)[^\s\"']+"), r"\1[REDACTED]"),  # curl -u user:password, not docker -u 1000:1000
     (re.compile(r"(?i)(ConvertTo-SecureString\s+(?:-String\s+)?)(?:\"[^\"]*\"|'[^']*'|[^\s-]\S*)"), r"\1[REDACTED]"),
     (re.compile(rf"(?i)\b({KEY}\\+[\"']\s*:\s*\\+[\"'])(?:(?!\\+[\"']).)+"), r"\1[REDACTED]"),  # JSON inside a JSON string
-    (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"), "Bearer [REDACTED]"),
-    (re.compile(r"\b(\w*PASS=)(?:\"[^\"]*\"|'[^']*'|[^\s;&]+)"), r"\1[REDACTED]"),  # capitals only: "pass: 12" is a test result
-    # also JSON / dict style: "token": "x", 'api_key': 'x' (lesson L-2026-11-02-1)
-    # `:=`, `=>` and YAML blocks are left to the steps below: here the symbol would be taken for the value
-    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(?![=>]|[|>][-+\d]*[ \t]*\n)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
-    # the steps from here on only remove text, so they can't uncover what the line above hid
+    (re.compile(r"\b(?!PASS=\d+\b)(\w*PASS=)(?:\"[^\"]*\"|'[^']*'|[^\s;&]+)"), r"\1[REDACTED]"),  # capitals only: "pass: 12" is a test result
     (re.compile(rf"(?i)\b({KEY}[\"']?[ \t]*:[ \t]*)[|>][-+\d]*[ \t]*\n(?:[ \t]*\n)*(?:[ \t]+\S.*(?:\n|$))+"), r"\1[REDACTED]\n"),  # YAML block
     (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?:\"[^\"]*\"|'[^']*')"), r"\1[REDACTED]"),
     (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?!\[REDACTED)[^\s,;}}\])]+"), r"\1[REDACTED]"),
@@ -274,7 +285,10 @@ def cmd_selftest(_):
                   "PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nzq1\n-----END RSA PRIVATE KEY-----", 'k: "-----BEGIN PRIVATE KEY-----\\nzq1\\n-----END PRIVATE KEY-----"', "pass\x1b[0mword\x1b[1m=zq1"):  # L-12
             assert "zq1" not in redact(s), redact(s)
         assert redact("a\x1b]0;t\x07b\x9b\u202ec\td\n") == "abc\td\n"
-        cost = "https://h:8080/a@b, pass: 12, git push -u origin main, tokens: 38000, token_count=5, input_token=500,output_token=9, --max-token 5, --max-tokens 500"
+        for s in ('--set DB_PASS=abc1,password="correct horse zq1"', "Authorization: abc1,password='a zq1'", "curl -u bob:abc,password='a zq1'",
+                  "authorization==Bearer zq1zq1zq1zq1zq1zq1", "token=>'a zq1'", 'password := "a zq1"', "DB_PASS=a|password='b zq1'"):  # L-13
+            assert "zq1" not in redact(s), redact(s)
+        cost = "PASS=12 FAIL=0, docker run -u 1000:1000, reasoning_token: 40, https://h:8080/a@b, pass: 12, git push -u origin main, tokens: 38000, token_count=5, input_token=500,output_token=9, --max-token 5, --max-tokens 500"
         assert redact(cost) == cost, redact(cost)
         js2 = redact('[{"password":"x1","mode":"fast"},{"user":"bob"}]')
         assert js2 == '[{"password":[REDACTED],"mode":"fast"},{"user":"bob"}]', js2
@@ -294,7 +308,7 @@ def cmd_selftest(_):
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0 and any(snap.rglob("SKILL.md"))
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0  # twice in the same second
         assert not any(snap.rglob(".git")), "snapshots must skip .git"
-        print("selftest: 21 checks passed")
+        print("selftest: 22 checks passed")
         return 0
     finally:
         if old is None:
