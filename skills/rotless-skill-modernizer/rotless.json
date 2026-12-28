@@ -92,7 +92,7 @@
       "type": "command",
       "id": "lesson-keeper-checks",
       "run": "python scripts/test_keeper.py",
-      "why": "lessons L-2026-11-02-2..15 and L-2026-12-28-17..20"
+      "why": "lessons L-2026-11-02-2..15 and L-2026-12-28-17..21"
     }
   ],
   "claims": [
@@ -141,7 +141,7 @@
   },
   "updated": {
     "date": "2026-12-28",
-    "note": "L-2026-12-28-17..20"
+    "note": "L-2026-12-28-21"
   },
   "checked": "2026-12-28"
 }

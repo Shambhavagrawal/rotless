@@ -60,9 +60,9 @@ _date: YYYY-MM-DD · verdict: <the verdict line>_
 <verdict + fallback, the gap and the differentiator, 3-6 lines>
 
 ## Repos
-| repo | role | ★ | last substantive commit | license | take |
-|---|---|---|---|---|---|
-| `owner/name` | direct match / adjacent / partial / abandoned / borrowed idea | 553 | 2026-09-26 | MIT | what to borrow or avoid |
+| repo | role | ★ | last substantive commit | take |
+|---|---|---|---|---|
+| `owner/name` | direct match / adjacent / partial / abandoned / borrowed idea | 553 | 2026-09-26 | what to borrow or avoid |
 
 ## Queries
 - `query that found relevant repos`

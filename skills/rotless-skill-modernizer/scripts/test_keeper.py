@@ -298,8 +298,22 @@ if got20 != "WARN":
     fails.append(f"L-20: HTTP 408 must be WARN (got {got20})")
 keeper.http = real_http
 
+# L-21: network checks run side by side, and results keep the manifest's order
+import time as _time
+many = root / "many"
+many.mkdir()
+(many / "SKILL.md").write_text("---\nname: many\ndescription: x\n---\nbody\n", encoding="utf-8")
+(many / "rotless.json").write_text(json.dumps({"skill": "many", "deps": [
+    {"type": "http", "id": f"h{i}", "url": f"https://example.invalid/{i}"} for i in range(6)]}), encoding="utf-8")
+keeper.http = lambda *a, **k: _time.sleep(0.5) or (200, "{}")
+began = _time.time()
+order = [r["id"] for r in keeper.check_skill(many)[1] if r["id"].startswith("h")]
+if _time.time() - began > 2 or order != [f"h{i}" for i in range(6)]:
+    fails.append(f"L-21: six 0.5 s checks must overlap and keep their order ({_time.time() - began:.1f} s, {order})")
+keeper.http = real_http
+
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 18 keeper lessons hold")
+print("ok: 19 keeper lessons hold")

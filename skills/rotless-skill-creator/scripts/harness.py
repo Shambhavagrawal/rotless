@@ -39,7 +39,7 @@ AGENTS = {
                  # trigger tests: skip the user's own skills, so an installed copy can't answer for the test copy
                  "isolate": ["--setting-sources", "project"]},
     "codex":    {"bin": "codex",        "args": ["exec", "--skip-git-repo-check", "--ephemeral", "-"], "stdin": True,
-                 "write": ["-s", "workspace-write"], "verified": "2026-11-02 codex-cli 0.166.0"},
+                 "write": ["-s", "workspace-write"], "verified": "2026-12-28 codex-cli 0.180.0"},
     "copilot":  {"bin": "copilot",      "args": ["-s", "-p"], "stdin": False, "write": None, "verified": None},
     "gemini":   {"bin": "gemini",       "args": ["-p"], "stdin": False, "write": None, "verified": None},
     "opencode": {"bin": "opencode",     "args": ["run"], "stdin": False, "write": None, "verified": None},

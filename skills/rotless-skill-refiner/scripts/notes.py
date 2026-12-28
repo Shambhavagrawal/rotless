@@ -33,15 +33,53 @@ KINDS = ["failure", "correction", "workaround", "noise", "missing", "stale", "be
 CLOSE_AS = ["resolved", "rejected", "routed", "duplicate"]
 MAX_FIELD = 2000
 
+# names that hold a secret, with any prefix: DB_PASSWORD, client_secret, accessToken, AWS_SECRET_ACCESS_KEY. Not `tokens`
+# `token_count` or `input_token`, which notes use for costs (lesson L-2026-12-28-10)
+COUNT = r"(?:input|output|prompt|completion|reasoning|total|max|min|per|cache\w*)[_-]?token\b"
+KEY = rf"(?!{COUNT})\w*(?:passwords?|passwd|passphrase|pwd|secret|token|(?:api|access|private|account)[_-]?key)(?:[_-]?(?:access[_-]?)?key(?:_base)?)?"
+
+def value(m):
+    """`name=value`: after `:=`, `=>` or a YAML `|`, the symbol was taken for the value, so mark what still has to go
+    (private-use characters, which text doesn't hold; one that does turn up only removes more)."""
+    v, body = m[3], m[3].lstrip("=>")
+    mark = "\ue000" if not body or re.fullmatch(r"[|>][-+\d]*", v) else ""
+    if v[0] in "=>" and body[:1] in ('"', "'") and body[0] not in body[1:]:
+        mark = "\ue001" if body[0] == '"' else "\ue002"
+    return m[1] + m[2] + "[REDACTED]" + mark
+
+
+# Order matters. A step that takes too much can swallow the next name and its opening quote, and leave that secret in
+# view. So the oldest steps run first, on the raw text (hide_secrets), and every later step only removes more (lesson L-2026-12-28-13).
 SECRETS = [
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[REDACTED-PRIVATE-KEY]"),
     (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[REDACTED-GITHUB-TOKEN]"),
     (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED-AWS-KEY]"),
     (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), "[REDACTED-SLACK-TOKEN]"),
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"), "Bearer [REDACTED]"),
     # also JSON / dict style: "token": "x", 'api_key': 'x' (lesson L-2026-11-02-1)
-    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
-    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S), "[REDACTED-PRIVATE-KEY]"),
+    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(?!\[REDACTED)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), value),
+    # from here on, steps only remove text
+    (re.compile(r"\ue000[ \t]*\n(?:[ \t]*\n)*(?:[ \t]+\S.*(?:\n|$))+"), "\n"),  # the block after `password: |`
+    (re.compile(r"\ue000[ \t]*(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s,;}\])]+)|\ue001[^\"\n\ue001]*\"|\ue002[^'\n\ue002]*'|[\ue000-\ue002]"), ""),
+    (re.compile(r"\b(?:npm_[A-Za-z0-9]{30,}|glpat-[\w-]{16,}|hf_[A-Za-z0-9]{20,}|[srp]k_(?:live|test)_\w{10,}|AIza[\w-]{30,}|"
+                r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]*)"), "[REDACTED-TOKEN]"),
+    (re.compile(r"(://[^\s:/@]*:)[^\s@/]+@"), r"\1[REDACTED]@"),  # https://user:password@host
+    (re.compile(r"(?i)\b(authorization[\"']?\s*[:=]\s*[\"']?(?:(?:basic|bearer|token|digest)\s+)?)(?!\[REDACTED)[^\s\"']+"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)\b((?:set-)?cookie[\"']?\s*:\s*)[^\n]+"), r"\1[REDACTED]"),
+    (re.compile(r"(?<!\S)((?:-u|--user)[ =]+[\"']?(?!\d+:\d+\b)[^\s:\"']+:)[^\s\"']+"), r"\1[REDACTED]"),  # curl -u user:password, not docker -u 1000:1000
+    (re.compile(r"(?i)(ConvertTo-SecureString\s+(?:-String\s+)?)(?:\"[^\"]*\"|'[^']*'|[^\s-]\S*)"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)\b({KEY}\\+[\"']\s*:\s*\\+[\"'])(?:(?!\\+[\"']).)+"), r"\1[REDACTED]"),  # JSON inside a JSON string
+    (re.compile(r"\b(?!PASS=\d+\b)(\w*PASS=)(?:\"[^\"]*\"|'[^']*'|[^\s;&]+)"), r"\1[REDACTED]"),  # capitals only: "pass: 12" is a test result
+    (re.compile(rf"(?i)\b({KEY}[\"']?[ \t]*:[ \t]*)[|>][-+\d]*[ \t]*\n(?:[ \t]*\n)*(?:[ \t]+\S.*(?:\n|$))+"), r"\1[REDACTED]\n"),  # YAML block
+    (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?:\"[^\"]*\"|'[^']*')"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?!\[REDACTED)[^\s,;}}\])]+"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)\b({KEY}[\"']?[:=])[,;}}\])]+(?=[^\s,;}}\])\"'])"), r"\1[REDACTED]"),  # value starting with , ; or a bracket
+    (re.compile(rf"(?i)(?<![\w-])(--?(?!{COUNT})(?:\w+-)*{KEY}[ \t]+)(?!-|\[REDACTED)(?:\"[^\"]*\"|'[^']*'|\S+)"), r"\1[REDACTED]"),
+    # the rest of an unquoted value with , ; } ] ) in it, up to a space, the next quoted "key": or closing brackets
+    # (lessons L-2026-12-28-6 and 9)
+    (re.compile(r"(?<=\[REDACTED\])(?:(?![,;](?:\s+[\"']?[\w.-]+[\"']?|[\"'][\w.-]+[\"'])\s*[:=])"
+                r"(?!(?<![}\])])[}\])]+[\"']?(?:\s|$|[,;](?:\s|$|[\"'{\[])))\S)+"), ""),
 ]
 
 
@@ -58,10 +96,23 @@ def registry():
     return legacy if legacy.is_dir() else Path.home() / ".skill-registry"
 
 
+# terminal sequences (colours, window titles), then other control and text-direction characters: they can change what a
+# reader sees, and one inside a name stops the patterns above from matching (lesson L-2026-12-28-12)
+CONTROL = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]|[\x00-\x08\x0b-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def hide_secrets(text):
+    """Call this before text is cut or joined: half a token, or a flattened block, no longer looks like a secret."""
+    text = (text or "").replace("\r\n", "\n")
+    for step in (str, lambda x: CONTROL.sub("", x)):  # as it is, where "\r" still separates a token from the word before it,
+        text = step(text)                             # then without the characters that can split a name in two
+        for pat, repl in SECRETS:
+            text = pat.sub(repl, text)
+    return text
+
+
 def redact(text):
-    text = text or ""
-    for pat, repl in SECRETS:
-        text = pat.sub(repl, text)
+    text = hide_secrets(text)
     return text if len(text) <= MAX_FIELD else text[:MAX_FIELD] + " …[truncated]"
 
 
@@ -224,6 +275,33 @@ def cmd_selftest(_):
         assert redact("x" * (MAX_FIELD + 50)).endswith("[truncated]")
         js = redact('{"token": "s3cret-value", "api_key": \'12345\', "password":"hunter2"}')
         assert "s3cret" not in js and "12345" not in js and "hunter2" not in js, js  # JSON-style keys too
+        semi = redact("password=ab;cd,ef}gh)ij end; {token: x1y2, mode: fast}")  # L-2026-12-28-6
+        assert semi == "password=[REDACTED] end; {token: [REDACTED], mode: fast}", semi
+        for s in ("token=ab;cd=ef", "token=ab,mode:ef", "token=ab},ef", "token=ab)'ef"):  # L-2026-12-28-9
+            assert "ef" not in redact(s), redact(s)
+        for s in ("DB_PASSWORD=zq1", "client_secret: 'zq 1'", '"accessToken":"zq1"', "AWS_SECRET_ACCESS_KEY=zq1", "x := zq0; token := zq1",
+                  "password => 'zq 1'", "cli --db-password zq1", "token=;zq1", "password: |\n  zq1\n  zq2\nuser: bob"):  # L-2026-12-28-10
+            assert "zq1" not in redact(s) and "zq2" not in redact(s) and " 1'" not in redact(s), redact(s)
+        for s in ("https://bob:zq1@h/x", "Authorization: Basic zq1", "Cookie: a=zq1; b=zq1", '{\\"token\\":\\"zq1\\"}', "curl -u a:zq1 h", "x -Password zq1",
+                  "Pwd=zq1;", "DB_PASS=zq1", "DB_PASS='a zq1'", "DB_PASS=Bearer zq1zq1zq1zq1zq1zq1", "AccountKey=zq1==", 'ConvertTo-SecureString "zq1" -AsPlainText', "npm_" + "zq1" * 12, "glpat-" + "zq1" * 6,
+                  "eyJhbGciOiJ9.eyJzcTEiOjF9.zq1", "password: |\n\n  zq1\nx: y", "-----BEGIN PRIVATE KEY-----\nzq1", "password: |2-\r\n\r\n  zq1\r\nx: y",
+                  "PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nzq1\n-----END RSA PRIVATE KEY-----", 'k: "-----BEGIN PRIVATE KEY-----\\nzq1\\n-----END PRIVATE KEY-----"', "pass\x1b[0mword\x1b[1m=zq1"):  # L-12
+            assert "zq1" not in redact(s), redact(s)
+        assert redact("a\x1b]0;t\x07b\x9b\u202ec\td\n") == "abc\td\n"
+        for s in ('--set DB_PASS=abc1,password="correct horse zq1"', "Authorization: abc1,password='a zq1'", "curl -u bob:abc,password='a zq1'",
+                  "authorization==Bearer zq1zq1zq1zq1zq1zq1", "token=>'a zq1'", 'password := "a zq1"', "DB_PASS=a|password='b zq1'"):  # L-13
+            assert "zq1" not in redact(s), redact(s)
+        for s in ("Fetching token\rghp_" + "zq1" * 10, "x\x00sk-" + "zq1" * 8, "a\u200eAKIA" + "ZQ1A" * 4, "\x1bpassword=zq1", "a\x07Bearer " + "zq1" * 6):
+            assert "zq1" not in redact(s).lower(), redact(s)  # L-13: a control character can be all that separates a token
+        cost = "PASS=12 FAIL=0, docker run -u 1000:1000, reasoning_token: 40, https://h:8080/a@b, pass: 12, git push -u origin main, tokens: 38000, token_count=5, input_token=500,output_token=9, --max-token 5, --max-tokens 500"
+        assert redact(cost) == cost, redact(cost)
+        js2 = redact('[{"password":"x1","mode":"fast"},{"user":"bob"}]')
+        assert js2 == '[{"password":[REDACTED],"mode":"fast"},{"user":"bob"}]', js2
+        two = redact('$token=aa1;$password="cc dd"')  # the first value must not swallow the second key's quote
+        assert "aa1" not in two and "cc" not in two and "dd\"" not in two, two
+        if (HERE.parent / "SKILL.md").is_file():  # absent when notes.py is copied on its own
+            closes = [x for x in (HERE.parent / "SKILL.md").read_text(encoding="utf-8").splitlines() if "notes.py close" in x]
+            assert closes and all(x.count("--as") == x.count("--reason") for x in closes), "close needs --reason (L-2026-12-28-7)"
         assert cmd_close(argparse.Namespace(skill="toy-skill", ids=[n[0]["id"]], as_="rejected",
                                             reason="one-off network blip", lesson="")) == 0
         assert load("toy-skill")[0]["status"] == "rejected"
@@ -235,7 +313,7 @@ def cmd_selftest(_):
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0 and any(snap.rglob("SKILL.md"))
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0  # twice in the same second
         assert not any(snap.rglob(".git")), "snapshots must skip .git"
-        print("selftest: 12 checks passed")
+        print("selftest: 23 checks passed")
         return 0
     finally:
         if old is None:

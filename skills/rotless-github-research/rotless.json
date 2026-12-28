@@ -2,7 +2,7 @@
   "skill": "rotless-github-research",
   "verified": {
     "date": "2026-12-28",
-    "note": "gh 2.108.0, selftest --quick passes; upstream headlines and cited folders read; 21 new repos triaged, 2 watched"
+    "note": "gh 2.108.0; upstream read 2026-12-28, nothing new to borrow"
   },
   "deps": [
     {
@@ -306,7 +306,7 @@
       "type": "command",
       "id": "lesson-offline-checks",
       "run": "python scripts/test_offline.py",
-      "why": "lessons L-2026-11-02-1..7, L-2026-11-17-1 and L-2026-12-28-1..4 (scripts and guarded text)"
+      "why": "lessons L-2026-11-02-1..7, L-2026-11-17-1 and L-2026-12-28-1..10 (scripts and guarded text)"
     },
     {
       "type": "github-repo",
@@ -379,6 +379,46 @@
         "run": "python scripts/test_offline.py",
         "exit": 0
       }
+    },
+    {
+      "id": "lesson-jq-escape",
+      "quote": "In `--jq` regexes write `[.]`",
+      "check": {
+        "run": "python scripts/test_offline.py",
+        "exit": 0
+      }
+    },
+    {
+      "id": "lesson-deleted-anchor",
+      "quote": "it may have been taken down",
+      "check": {
+        "run": "python scripts/test_offline.py",
+        "exit": 0
+      }
+    },
+    {
+      "id": "lesson-real-check",
+      "quote": "Test the real thing early",
+      "check": {
+        "run": "python scripts/test_offline.py",
+        "exit": 0
+      }
+    },
+    {
+      "id": "lesson-grepapp-empty",
+      "quote": "run the same terms through `search/code`",
+      "check": {
+        "run": "python scripts/test_offline.py",
+        "exit": 0
+      }
+    },
+    {
+      "id": "lesson-community-pass",
+      "quote": "always includes a community pass and a second pass",
+      "check": {
+        "run": "python scripts/test_offline.py",
+        "exit": 0
+      }
     }
   ],
   "landscape": {
@@ -413,7 +453,7 @@
   },
   "updated": {
     "date": "2026-12-28",
-    "note": "L-2026-12-28-1..4"
+    "note": "L-2026-12-28-10"
   },
   "checked": "2026-12-28"
 }

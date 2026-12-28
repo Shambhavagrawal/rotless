@@ -88,7 +88,7 @@
     {
       "type": "cli",
       "name": "codex",
-      "tested": "rust-v0.166.0",
+      "tested": "rust-v0.180.0",
       "upstream": "github:openai/codex",
       "needs": [
         "exec"
@@ -215,5 +215,5 @@
     "date": "2026-12-28",
     "note": "L-2026-12-28-23"
   },
-  "checked": "2026-11-03"
+  "checked": "2026-12-28"
 }

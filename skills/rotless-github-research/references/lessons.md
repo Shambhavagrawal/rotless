@@ -79,4 +79,34 @@ Don't prune these without new evidence:
 - Code search first: it found anchors repo search missed (n-20261107202204-8b60, n-20261209192547-fabe, n-20261228005909-9cbd).
 - Commit search and issue/PR search each found repos the other routes missed (n-20261203200636-bdf1, n-20261221202652-507d).
 - Short 2-word sweeps, family names and neighbouring vocabulary (n-20261105000418-ade6, n-20261107152844-0e80).
-- License checks and the off-GitHub pass decided real blends (n-20261104024255-9fb6, n-20261109134308-17d6).
+- The off-GitHub pass decided a real blend (n-20261109134308-17d6).
+
+## L-2026-12-28-6: jq examples that parse and don't hide a cut-off tree
+- From: n-20261107202204-a3da, n-20261110153628-bc5a (failure), n-20261228080942-4e14 (missing) · verdict: fix
+- Change: Start: `[.]` instead of `\.` in `--jq` regexes; the recursive tree example prints TRUNCATED (SKILL.md)
+- Check: scripts/test_offline.py L-14 (red on snapshot 20261228-081542, green after) + claim `lesson-jq-escape`
+- Why: the escape failed to parse in two sessions; GitHub cuts off very large trees, and the example showed only a count
+
+## L-2026-12-28-7: a deleted anchor is still evidence
+- From: n-20261120100910-1a1b (missing) · verdict: fix
+- Change: Start: look for forks and copies of a well-known repo that is NOT FOUND (SKILL.md, Step 3)
+- Check: scripts/test_offline.py L-15 (red on snapshot 20261228-081542, green after) + claim `lesson-deleted-anchor`
+- Why: two flagship repos had been taken down while registries and grep.app still referenced them
+
+## L-2026-12-28-8: refusals and timeouts aren't retried
+- From: n-20261109020129-78f2 (failure) · verdict: fix
+- Change: Start: `run_source` doesn't retry a refusal (4xx, 429) or a timeout, and a Codeberg 429 names the web-search fallback (scripts/srcsweep.py, references/sources.md)
+- Check: scripts/test_offline.py L-16 (red on snapshot 20261228-085357, green after)
+- Why: one source could take 50 seconds, and six queries passed 180. On 2026-12-28 Codeberg answered 429 "Search and filtering is seeing a high influx of requests" with our own quota nearly untouched
+
+## L-2026-12-28-9: check the real thing, and don't stop at an empty grep.app
+- From: n-20261107202203-c7b2, n-20261108092113-b7f0, n-20261114014220-0d1b, n-20261203125421-3476, n-20261203145318-756c, n-20261219164133-80bc (better-way), n-20261110211028-a7fd (missing), n-20261108100132-c22d, n-20261203154209-13b6 (noise) · verdict: fix
+- Change: Start: *Test the real thing early* and the published-package check (SKILL.md, Step 3); the `search/code` fallback when grep.app is empty (Step 2A). Reddit's `.json` pages need a login (n-20261221202652-a6cd, references/sources.md)
+- Check: scripts/test_offline.py L-17 (red on snapshot 20261228-085357, green after) + claims `lesson-real-check`, `lesson-grepapp-empty`. Text guards, not behaviour tests
+- Why: in six logged cases one probe or measurement decided what reading had missed or got wrong; twice grep.app was empty where `search/code` found 10+ and 452 matches
+
+## L-2026-12-28-10: a community pass and a second pass by default
+- From: n-20261228093227-8cde (correction, found in past sessions) · verdict: fix
+- Change: Start: the full method always searches forums and runs a second round with learned vocabulary (SKILL.md, Step 2F)
+- Check: scripts/test_offline.py L-17 + claim `lesson-community-pass`. A text guard, not a behaviour test
+- Why: the user asked for forums or deeper research again and again; some of that was for research outside this skill
