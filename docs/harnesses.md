@@ -42,6 +42,8 @@ What has been run, with which version. Add a row when you verify something new, 
 | 2026-11-02 | GitHub Copilot CLI 0.0.382 | `harness.py probe` | failed: exit 1 with no output. Not retried with an allow-everything flag, by design |
 | 2026-11-02 | Gemini CLI | not run | the local install was broken |
 | 2026-12-28 | codex-cli 0.180.0 | `harness.py probe` only, from a separate install | passed |
+| 2026-12-28 | Claude Code 2.1.358 | the refiner's independent review with fresh subagents, on this repo's own changes | passed; the reviewers found bugs its tests had missed, including secrets left visible |
+| 2026-12-28 | codex-cli 0.121 to 0.154 sessions | `traces.py` on 785 saved Codex session files, for skills that weren't rotless's own | passed; runs, users' messages and subagents told apart |
 
 ## Claude Code
 

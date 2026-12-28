@@ -130,3 +130,15 @@ Kept by rotless-skill-refiner. Each lesson has a check that failed on the old sk
 - Change: Start: http, mcp, package and doc checks run in 8 threads; results keep the manifest's order (scripts/keeper.py check_skill)
 - Check: scripts/test_keeper.py L-21 (red on the snapshot taken before this change, green after); rotless-github-research took 31 to 38 s before and 21 to 21 s after, 2 runs each on the same day, same results
 - Why: 49 of 71 seconds went to one address after another, 30 of them to a single timeout. The cause of a past 609-second check wasn't found
+
+## L-2026-12-28-22: a trickling server can't hold up a check
+- From: L-2026-12-28-21, whose 609-second check was never explained · verdict: fix
+- Change: Start: 60 seconds for a whole answer (scripts/keeper.py HTTP_LIMIT); the timeout before only limited each wait
+- Check: scripts/test_keeper.py L-22, against a local server that sends a byte at a time
+- Why: such a server could stall a check without limit. Whether that caused the 609 seconds isn't known
+
+## L-2026-12-28-23: a broken rotless.json is named, not a traceback
+- From: n-20261228105849-8d22 (failure) · verdict: fix
+- Change: Start: `load_manifest` reports the file and position; `check --all`, `status` and `list` go on with the other skills, and the file is never overwritten (scripts/keeper.py)
+- Check: scripts/test_keeper.py L-23 (red on the version before, green after)
+- Why: one stray comma stopped every skill's check with a stack trace

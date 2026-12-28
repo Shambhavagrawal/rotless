@@ -2,7 +2,7 @@
   "skill": "rotless-skill-refiner",
   "verified": {
     "date": "2026-12-28",
-    "note": "upstream headlines and borrowed files read; 62 new repos triaged, 2 watched"
+    "note": "upstream read 2026-12-28, nothing new to borrow"
   },
   "deps": [
     {
@@ -255,7 +255,7 @@
   },
   "updated": {
     "date": "2026-12-28",
-    "note": "L-2026-12-28-11..13"
+    "note": "L-2026-12-28-14"
   },
   "checked": "2026-12-28"
 }

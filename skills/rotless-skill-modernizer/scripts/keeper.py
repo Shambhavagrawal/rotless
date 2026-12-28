@@ -36,6 +36,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -104,9 +105,21 @@ def http(url, body=None, headers=None, timeout=30):
                                           **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, r.read().decode("utf-8", "replace")
+            return r.status, read_all(r).decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+        return e.code, read_all(e).decode("utf-8", "replace")
+
+
+HTTP_LIMIT = 60  # seconds for a whole answer; urlopen's timeout only limits each wait, so a trickling server never hit it
+
+
+def read_all(r):
+    end, parts = time.monotonic() + HTTP_LIMIT, []
+    while chunk := getattr(r, "fp", r).read1(65536) if not hasattr(r, "read1") else r.read1(65536):
+        parts.append(chunk)
+        if time.monotonic() > end:
+            raise TimeoutError(f"the answer took over {HTTP_LIMIT} s")
+    return b"".join(parts)
 
 
 def ver(s):
@@ -196,6 +209,16 @@ def load_json(p, default):
         return json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return default
+
+
+def load_manifest(skill_dir):
+    """The skill's rotless.json; one that can't be read comes back as {"_broken": why}, so other skills still get checked."""
+    p = manifest(skill_dir)
+    try:
+        man = load_json(p, {})
+    except ValueError as e:
+        return {"_broken": f"{p.name} is not valid JSON: {e}"}
+    return man if isinstance(man, dict) else {"_broken": f"{p.name} must hold a JSON object"}
 
 
 def save_json(p, data):
@@ -608,7 +631,9 @@ def chk_claim(c, texts, skill_dir):
 # ------------------------------------------------------------------ check command -------------
 
 def check_skill(skill_dir):
-    man = load_json(manifest(skill_dir), {})
+    man = load_manifest(skill_dir)
+    if man.get("_broken"):
+        return man, [result("manifest", "FAIL", man["_broken"], "fix the file, then check again; nothing else was checked")]
     name = skill_dir.name
     state_file = REGISTRY / "state" / f"{name}.json"
     state = load_json(state_file, {})
@@ -746,7 +771,9 @@ def cmd_check(args):
 
 def cmd_ack(args):
     d = resolve_skill(args.skill)
-    man = load_json(manifest(d), {})
+    man = load_manifest(d)
+    if man.get("_broken"):
+        sys.exit(f"{d.name}: {man['_broken']}")
     if not man:
         sys.exit(f"{d.name} has no rotless.json")
     state_file = REGISTRY / "state" / f"{d.name}.json"
@@ -1075,7 +1102,9 @@ def freshness(man):
 
 def cmd_updated(args):
     d = resolve_skill(args.skill)
-    man = load_json(manifest(d), {})
+    man = load_manifest(d)
+    if man.get("_broken"):
+        sys.exit(f"{d.name}: {man['_broken']}")
     if not man:
         sys.exit(f"{d.name} has no rotless.json")
     man["updated"] = {"date": dt.date.today().isoformat(), "note": args.note or ""}
@@ -1140,7 +1169,10 @@ def cmd_list(_):
     for d in dirs:
         st = load_json(REGISTRY / "state" / f"{d.name}.json", {})
         s = st.get("_lastSummary") or {}
-        man = load_json(manifest(d), {})
+        man = load_manifest(d)
+        if man.get("_broken"):
+            print(f"{d.name:22} {man['_broken']}")
+            continue
         v = (man.get("verified") or {}).get("date")
         days, limit = freshness(man)
         age = "never updated or checked" if days is None else f"updated or checked {days}d ago" + (" (due)" if days > limit else "")
@@ -1194,7 +1226,11 @@ def cmd_status(_):
             old_prior.append(f"{d.name} ({(dt.date.today() - dt.date.fromisoformat(pa['date'])).days}d)")
         if open_notes(d.name):
             notes.append(f"{d.name} ({open_notes(d.name)})")
-        days, limit = freshness(load_json(manifest(d), {}))
+        man = load_manifest(d)
+        if man.get("_broken"):
+            bad.append(f"{d.name} ({man['_broken']})")
+            continue
+        days, limit = freshness(man)
         if days is None or days > limit:
             stale.append(f"{d.name} ({'never' if days is None else f'{days}d'})")
     if not total:

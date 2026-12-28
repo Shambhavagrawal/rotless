@@ -312,8 +312,55 @@ if _time.time() - began > 2 or order != [f"h{i}" for i in range(6)]:
     fails.append(f"L-21: six 0.5 s checks must overlap and keep their order ({_time.time() - began:.1f} s, {order})")
 keeper.http = real_http
 
+# L-22: a server that trickles its answer is stopped by a total limit, on success and on an error status
+import http.server as _hs
+import threading as _th
+
+
+class Drip(_hs.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(500 if self.path == "/err" else 200)
+        self.end_headers()
+        try:
+            for _ in range(200 if self.path != "/ok" else 1):
+                self.wfile.write(b"x")
+                self.wfile.flush()
+                _time.sleep(0.05)
+        except OSError:
+            pass
+
+    def log_message(self, *a):
+        pass
+
+
+drip = _hs.ThreadingHTTPServer(("127.0.0.1", 0), Drip)
+_th.Thread(target=drip.serve_forever, daemon=True).start()
+keeper.HTTP_LIMIT, began = 0.5, _time.time()
+for path in ("/slow", "/err"):
+    try:
+        keeper.http(f"http://127.0.0.1:{drip.server_address[1]}{path}")
+        fails.append(f"L-22: a trickling {path} answer must be stopped")
+    except TimeoutError:
+        pass
+if keeper.http(f"http://127.0.0.1:{drip.server_address[1]}/ok") != (200, "x") or _time.time() - began > 4:
+    fails.append("L-22: a normal answer must still be read whole, and the limit kept")
+drip.shutdown()
+
+# L-23: a rotless.json that isn't valid JSON is reported by name; it doesn't stop the other skills or give a traceback
+broken = root / "broken"
+broken.mkdir()
+(broken / "SKILL.md").write_text("---\nname: broken\ndescription: x\n---\nbody\n", encoding="utf-8")
+(broken / "rotless.json").write_text('{"skill": "broken",', encoding="utf-8")
+k("own", "broken")
+for args in (["check", "broken"], ["check", "--all"], ["status"], ["list"], ["ack", "broken", "--note", "x"], ["updated", "broken"]):
+    r = k(*args)
+    if "Traceback" in r.stderr or "not valid JSON" not in r.stdout + r.stderr:
+        fails.append(f"L-23: {args} on a broken rotless.json: {(r.stdout + r.stderr)[-160:]!r}")
+if (broken / "rotless.json").read_text(encoding="utf-8") != '{"skill": "broken",':
+    fails.append("L-23: a broken rotless.json must never be overwritten")
+
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 19 keeper lessons hold")
+print("ok: 21 keeper lessons hold")

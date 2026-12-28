@@ -2,7 +2,7 @@
   "skill": "rotless-skill-creator",
   "verified": {
     "date": "2026-12-28",
-    "note": "claude 2.1.358 flags checked; agentskills spec limits re-read, unchanged; upstream headlines and borrowed files read; new repos triaged, 2 watched. codex 0.180 not verified"
+    "note": "claude 2.1.358, codex 0.180.0; upstream read 2026-12-28, nothing new to borrow"
   },
   "deps": [
     {
