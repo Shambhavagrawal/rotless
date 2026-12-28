@@ -33,6 +33,10 @@ KINDS = ["failure", "correction", "workaround", "noise", "missing", "stale", "be
 CLOSE_AS = ["resolved", "rejected", "routed", "duplicate"]
 MAX_FIELD = 2000
 
+# names that hold a secret, with any prefix: DB_PASSWORD, client_secret, accessToken, AWS_SECRET_ACCESS_KEY. Not `tokens`
+# or `token_count`, which notes use for costs (lesson L-2026-12-28-10)
+KEY = r"\w*(?:password|passwd|passphrase|secret|token|(?:api|access|private)[_-]?key)(?:[_-]?(?:access[_-]?)?key)?"
+
 SECRETS = [
     (re.compile(r"\b(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[REDACTED-GITHUB-TOKEN]"),
     (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}"), "[REDACTED-API-KEY]"),
@@ -40,10 +44,18 @@ SECRETS = [
     (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), "[REDACTED-SLACK-TOKEN]"),
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"), "Bearer [REDACTED]"),
     # also JSON / dict style: "token": "x", 'api_key': 'x' (lesson L-2026-11-02-1)
-    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
-    # the rest of an unquoted value with , ; } ] ) in it, up to a space, the next "key=" or closing brackets. A separate
-    # step that only removes text, so it can't uncover what the line above hid (lesson L-2026-12-28-6)
-    (re.compile(r"(?<=\[REDACTED\])(?:(?![,;]\s*[\"']?[\w.-]+[\"']?\s*[:=])(?!(?<![}\])])[}\])]+(?:[\s,;\"']|$))\S)+"), ""),
+    # `:=`, `=>` and YAML blocks are left to the steps below: here the symbol would be taken for the value
+    (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(?![=>]|[|>][-+]?[ \t]*\n)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
+    # the steps from here on only remove text, so they can't uncover what the line above hid
+    (re.compile(rf"(?i)\b({KEY}[\"']?[ \t]*:[ \t]*)[|>][-+]?[ \t]*\n(?:[ \t]+\S.*(?:\n|$))+"), r"\1[REDACTED]\n"),  # YAML block
+    (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?:\"[^\"]*\"|'[^']*')"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)\b({KEY}[\"']?\s*[:=]=?>?\s*)(?!\[REDACTED)[^\s,;}}\])]+"), r"\1[REDACTED]"),
+    (re.compile(rf"(?i)\b({KEY}[\"']?[:=])[,;}}\])]+(?=[^\s,;}}\])\"'])"), r"\1[REDACTED]"),  # value starting with , ; or a bracket
+    (re.compile(rf"(?i)(?<![\w-])(--(?:\w+-)*{KEY}[ \t]+)(?!-|\[REDACTED)(?:\"[^\"]*\"|'[^']*'|\S+)"), r"\1[REDACTED]"),
+    # the rest of an unquoted value with , ; } ] ) in it, up to a space, the next quoted "key": or closing brackets
+    # (lessons L-2026-12-28-6 and 9)
+    (re.compile(r"(?<=\[REDACTED\])(?:(?![,;](?:\s+[\"']?[\w.-]+[\"']?|[\"'][\w.-]+[\"'])\s*[:=])"
+                r"(?!(?<![}\])])[}\])]+[\"']?(?:\s|$|[,;](?:\s|$|[\"'{\[])))\S)+"), ""),
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S), "[REDACTED-PRIVATE-KEY]"),
 ]
 
@@ -229,6 +241,15 @@ def cmd_selftest(_):
         assert "s3cret" not in js and "12345" not in js and "hunter2" not in js, js  # JSON-style keys too
         semi = redact("password=ab;cd,ef}gh)ij end; {token: x1y2, mode: fast}")  # L-2026-12-28-6
         assert semi == "password=[REDACTED] end; {token: [REDACTED], mode: fast}", semi
+        for s in ("token=ab;cd=ef", "token=ab,mode:ef", "token=ab},ef", "token=ab)'ef"):  # L-2026-12-28-9
+            assert "ef" not in redact(s), redact(s)
+        for s in ("DB_PASSWORD=zq1", "client_secret: 'zq 1'", '"accessToken":"zq1"', "AWS_SECRET_ACCESS_KEY=zq1", "x := zq0; token := zq1",
+                  "password => 'zq 1'", "cli --db-password zq1", "token=;zq1", "password: |\n  zq1\n  zq2\nuser: bob"):  # L-2026-12-28-10
+            assert "zq1" not in redact(s) and "zq2" not in redact(s) and " 1'" not in redact(s), redact(s)
+        cost = "tokens: 38000, token_count=5, --max-tokens 500"
+        assert redact(cost) == cost, redact(cost)
+        js2 = redact('[{"password":"x1","mode":"fast"},{"user":"bob"}]')
+        assert js2 == '[{"password":[REDACTED],"mode":"fast"},{"user":"bob"}]', js2
         two = redact('$token=aa1;$password="cc dd"')  # the first value must not swallow the second key's quote
         assert "aa1" not in two and "cc" not in two and "dd\"" not in two, two
         if (HERE.parent / "SKILL.md").is_file():  # absent when notes.py is copied on its own
@@ -245,7 +266,7 @@ def cmd_selftest(_):
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0 and any(snap.rglob("SKILL.md"))
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0  # twice in the same second
         assert not any(snap.rglob(".git")), "snapshots must skip .git"
-        print("selftest: 15 checks passed")
+        print("selftest: 19 checks passed")
         return 0
     finally:
         if old is None:

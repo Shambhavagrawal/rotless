@@ -36,7 +36,7 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - From: n-20261228081029-6793 (failure; affaan-m/ECC 4a74987 had fixed the same gap) · verdict: fix
 - Change: Start: a second step removes what is left of an unquoted value, up to a space, the next `key=` or closing brackets (scripts/notes.py SECRETS)
 - Check: notes.py selftest (the new assertion fails with the old pattern, passes now)
-- Why: `password=ab;cd` kept `;cd`. Still partial: a secret that itself contains `;word=`. Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input), so the step only removes text
+- Why: `password=ab;cd` kept `;cd`. A secret that itself contains `;word=` came later (L-2026-12-28-9). Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input), so the step only removes text
 
 ## L-2026-12-28-7: the documented close command works
 - From: n-20261228081029-b29a (failure) · verdict: fix
@@ -49,3 +49,15 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - Change: Start: hold back a case while optimizing and run it last; never copy a case's answers into the skill (SKILL.md, *Give every lesson a check*). Idea only, no code or text taken
 - Check: claim `lesson-held-out` (its quote is missing from snapshot 20261228-081543, present after). A text guard, not a behaviour test
 - Why: they cite results where skills tuned on their own test tasks scored higher there and did not carry over to new tasks
+
+## L-2026-12-28-9: a secret containing `;word=` is redacted whole
+- From: the limit left open by L-2026-12-28-6 · verdict: fix
+- Change: Start: the second step no longer stops at an unquoted `,word=` or `;word=`, or at a bracket with more text after it (scripts/notes.py SECRETS)
+- Check: notes.py selftest (the new assertions fail on snapshot 20261228-085357, pass now)
+- Why: `token=ab;cd=ef` kept `cd=ef`. Losing harmless text next to a secret is the cheaper mistake. An unquoted secret with a space in it still can't be recognised, and neighbouring compact JSON can be removed with a secret
+
+## L-2026-12-28-10: prefixed names, flags and YAML blocks are redacted
+- From: independent review of L-2026-12-28-9, 2026-12-28 · verdict: fix
+- Change: Start: `KEY` matches a secret's name with any prefix (`DB_PASSWORD`, `client_secret`, `accessToken`, `AWS_SECRET_ACCESS_KEY`); `:=`, `=>`, `--password X`, YAML blocks and values starting with a delimiter are covered (scripts/notes.py). Continue: token counts such as `tokens: 38000` stay readable
+- Check: notes.py selftest (the new assertions fail on snapshot 20261228-085357, pass now)
+- Why: the pattern needed the bare word, so `DB_PASSWORD=…` was stored in full. Compared with the original pattern on about 390,000 random inputs, 3 came out worse, all of them several secrets run together with unbalanced quotes

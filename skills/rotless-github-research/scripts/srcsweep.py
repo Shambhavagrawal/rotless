@@ -189,12 +189,14 @@ SOURCES = {"npm": npm, "crates": crates, "packagist": packagist, "hex": hex_, "n
 
 def run_source(name, q, n):
     err = "unknown error"
-    for attempt in (1, 2):
+    for attempt in (1, 2):  # no second try after a refusal or timeout: it just repeats (L-2026-12-28-8)
         try:
             return name, SOURCES[name](urllib.parse.quote(q, safe=""), n), None  # "CI/CD" must not split a path
         except Exception as e:  # network, HTTP, shape changes: report as not reached, never crash the sweep
             err = f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else f"{type(e).__name__}: {str(e)[:50]}"
-            if attempt == 1 and isinstance(e, urllib.error.HTTPError) and e.code not in (429, 500, 502, 503, 504):
+            if name == "codeberg" and err == "HTTP 429":  # Codeberg turns search off under load; its other pages keep working
+                err += " (search may be switched off under load: web search `site:codeberg.org <words>`)"
+            if "timed out" in str(e) or isinstance(getattr(e, "reason", e), TimeoutError) or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
                 break
     return name, None, err
 

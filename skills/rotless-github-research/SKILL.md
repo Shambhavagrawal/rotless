@@ -85,7 +85,7 @@ python "$S/grepapp.py" "upsc.gov.in" --path .github/workflows/ --repos-only     
 gh api -X GET search/code -f q='sarkariresult OR freejobalert language:python' -f per_page=100 \
   --jq '"total \(.total_count)", (.items[] | select(.repository.private == false) | "\(.repository.full_name)\t\(.path)")'
 ```
-grep.app returns ~10 files per query and fails with a 504 on broad regex, so anchor on a rare literal and add `--lang`/`--path`. Drop noise: crawled-URL datasets, adblock lists, monorepos where the term appears once.
+grep.app returns ~10 files per query and fails with a 504 on broad regex, so anchor on a rare literal and add `--lang`/`--path`. Its index is thin on niche combinations: when it returns nothing, run the same terms through `search/code` before concluding, because that found 10 to 450 matches where grep.app found none. Drop noise: crawled-URL datasets, adblock lists, monorepos where the term appears once.
 
 ### B. Repo search (breadth and landscape size)
 
@@ -156,6 +156,8 @@ Cite permalinks (`https://github.com/o/r/blob/<sha>/<path>#L10-L40`), not branch
 
 - Fit and extractability: strong / partial / weak / off_target, listing which must-haves from Step 0 it meets ✅ and misses ❌. Above all, identify which specific pieces can be extracted into our solution (e.g. reverse-engineered endpoints, selectors, normalization logic, schemas, prompt templates). Grade the coupling: *Isolated* (a clean function or module, easily lifted) or *Entangled* (needs refactoring or porting).
 - The "usable today" gate applies only when the user wants something to adopt whole, not to blending or prior art. It requires a substantive commit within 12 months and no `archived`/`EMPTY`, plus ≥200★ *or* publication by the vendor or org that owns the thing. A repo that misses one moves to "reference / component extraction only". Blend extraction has no gate: abandoned or archived repos often contain fully working, extractable core logic.
+- Test the real thing early. When the verdict depends on an outside endpoint, page, device, file or dataset the user can already reach, make one small read-only check of it (one GET, one measurement, the found data against the user's own) before more reading, because issues and READMEs were wrong or silent where a single check settled it. Send no private data in it, and get the user's yes for anything that writes, logs in or costs money.
+- For a library the user would install, read its published package too (`npm view <pkg> license dist.unpackedSize dependencies`, or the tarball unpacked in the temp dir, never installed): license, size, dependencies and `eval` use are settled faster there than in the repo.
 - With many candidates, use parallel subagents if your agent has them (otherwise work through the list yourself with the same budget). Give each one the repo list, the exact commands, a fixed budget (~10 tool calls) and the rule "shallow-clone into your own temp dir (Step 3 flags), read and grep, never run; record the sha; delete your clones when done", and require one record per repo: `{repo, url, sha, found_by, fit, must_haves_met, must_haves_missed, extractable_parts, coupling, evidence_kind, evidence_links, activity, notes}`.
 
 ### Reading one repo closely (top 1-3, or when the input is a single repo URL)

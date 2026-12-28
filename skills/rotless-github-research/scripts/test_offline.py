@@ -171,7 +171,25 @@ if "if .truncated then" not in md or "write `[.]`, not" not in md:
 if "it may have been taken down" not in md:
     fails.append("L-15: SKILL.md must say what to do when an anchor is NOT FOUND")
 
+# L-16: a refusal or timeout is reported at once, with Codeberg's fallback; a server error or dropped connection is retried
+err16 = srcsweep.urllib.error
+for exc, tries in ((err16.HTTPError("u", 429, "x", {}, None), 1), (TimeoutError("slow"), 1), (err16.URLError(TimeoutError(10060, "no answer")), 1), (ConnectionResetError("dropped"), 2), (err16.HTTPError("u", 503, "x", {}, None), 2)):
+    calls = []
+
+    def fail(url, headers=None):
+        calls.append(url)
+        raise exc
+    srcsweep.get = fail
+    _, _, msg = srcsweep.run_source("codeberg", "x", 1)
+    if len(calls) != tries or ("site:codeberg.org" in msg) != ("429" in msg):
+        fails.append(f"L-16: {exc!r} must be tried {tries} time(s) and name the fallback (tried {len(calls)}, said {msg!r})")
+
+# L-17: SKILL.md keeps the grep.app fallback, the early real check and the package check
+for need in ("run the same terms through `search/code`", "Test the real thing early", "read its published package too"):
+    if need not in md:
+        fails.append(f"L-17: SKILL.md must say {need!r}")
+
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 15 research-script lessons hold")
+print("ok: 17 research-script lessons hold")
