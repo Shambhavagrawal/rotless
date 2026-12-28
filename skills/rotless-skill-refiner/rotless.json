@@ -1,8 +1,8 @@
 {
   "skill": "rotless-skill-refiner",
   "verified": {
-    "date": "2026-11-02",
-    "note": "nhunsaker/github-triage-agent-tutorial reviewed: adjacent, cited in prior-art.md, nothing borrowed"
+    "date": "2026-12-28",
+    "note": "upstream headlines and borrowed files read; 62 new repos triaged, 2 watched"
   },
   "deps": [
     {
@@ -173,9 +173,28 @@
       "files": [
         "docs/tutorial/08-build-the-flywheel.md"
       ]
+    },
+    {
+      "type": "github-repo",
+      "repo": "alchaincyf/darwin-skill",
+      "role": "direct match (optimize)"
+    },
+    {
+      "type": "github-repo",
+      "repo": "assassin808/learn-from-lessons",
+      "role": "adjacent (capture)"
     }
   ],
-  "claims": [],
+  "claims": [
+    {
+      "id": "lesson-per-case",
+      "quote": "no case that passed before fails now",
+      "check": {
+        "run": "python scripts/notes.py selftest",
+        "exit": 0
+      }
+    }
+  ],
   "ignore": [
     "claude",
     "code search 10/min",
@@ -213,8 +232,8 @@
     "code search 10/min": "prior-art ledger note about the research run, not a claim the skill makes"
   },
   "updated": {
-    "date": "2026-11-03",
-    "note": "L-2026-11-03-4: stats says when nothing is logged"
+    "date": "2026-12-28",
+    "note": "L-2026-12-28-5"
   },
-  "checked": "2026-11-02"
+  "checked": "2026-12-28"
 }

@@ -25,3 +25,9 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - Change: Start: `notes.py stats` prints "no field notes yet (looked in <registry>/notes)" when no skill has notes (scripts/notes.py cmd_stats)
 - Check: notes.py selftest, check 12 (red on a copy of the old notes.py, green after)
 - Why: on a fresh install made with the skills CLI, a headless agent ran `stats` twice, got no output and had to guess whether the install was broken
+
+## L-2026-12-28-5: an optimization may not break a case that passed
+- From: upstream review 2026-12-28, NousResearch/hermes-agent-self-evolution docs/skills.md ("Protect behavior that already works") · verdict: fix
+- Change: Start: compare results case by case before keeping an optimization, not by pass rate alone (SKILL.md, *Give every lesson a check*). Idea only, no code or text taken
+- Check: claim `lesson-per-case` (its quote is missing from snapshot 20261228, present after). A text guard, not a behaviour test
+- Why: an edit can fix two cases and break one, and the pass rate still rises

@@ -127,3 +127,9 @@ Kept by rotless-skill-refiner. Each lesson has a check that failed on the old sk
 - Change: Start: `run_case.py` passes `isolate=True` to `harness.run`, so Claude runs with `--setting-sources project` for both the baseline and the with-skill run (the with-skill copy sits in the workspace's project skills folder) (scripts/run_case.py)
 - Check: scripts/test_harness.py L-22 (red on snapshot r22-snap, green after)
 - Why: in a first behaviour test of repo-launch, the without-skill answers quoted the user's installed copy ("your own repo-launch skill rules out both"), so the baseline was not a baseline; the trigger runner already isolated, the case runner didn't
+
+## L-2026-12-28-23: a refused feedback POST always gets its 403
+- From: n-20261228074732-b0fa (failure) · verdict: fix
+- Change: Start: `do_POST` reads the body (up to 1 MB) before `send_error(403)`, with a 2-second limit and a wrong length read as 0 (eval-viewer/generate_review.py)
+- Check: scripts/test_harness.py L-23 (red on snapshot 20261228, green after); 3000 refused POSTs on Windows: 181 dropped connections before, 0 after
+- Why: closing a socket with unread data resets it, so the L-15 check failed now and then with WinError 10053

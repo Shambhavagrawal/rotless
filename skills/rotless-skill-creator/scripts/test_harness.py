@@ -210,6 +210,33 @@ try:
     rebind = post(f"http://evil.example:{port}", f"evil.example:{port}")
     written = fb.exists()
     own = post(f"http://localhost:{port}", f"localhost:{port}")
+    # L-23: a refused POST's body is read before the 403, or closing resets the connection (WinError 10053, 6% of runs)
+    import socket
+    with socket.create_connection(("127.0.0.1", port), timeout=5) as s23:
+        s23.sendall(f"POST /api/feedback HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nOrigin: https://evil.example\r\n"
+                    "Content-Length: 2\r\n\r\n".encode())
+        s23.settimeout(0.5)
+        try:
+            early = s23.recv(100)
+        except TimeoutError:
+            early = b""
+        s23.settimeout(5)
+        if early:
+            fails.append("L-23: the server answered a refused POST before reading its body")
+        else:
+            s23.sendall(b"{}")
+            if b" 403 " not in s23.recv(100):
+                fails.append("L-23: a refused POST must still get 403")
+    for claimed in ("-1", "abc", "99"):  # a wrong length still gets its 403, within the read timeout
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as s23:
+            s23.sendall(f"POST /api/feedback HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nOrigin: https://evil.example\r\n"
+                        f"Content-Length: {claimed}\r\n\r\n".encode())
+            try:
+                got23 = s23.recv(100)
+            except OSError as e:
+                got23 = repr(e).encode()
+            if b" 403 " not in got23:
+                fails.append(f"L-23: Content-Length {claimed} must still get 403 (got {got23[:60]!r})")
     srv.shutdown()
     if evil != 403 or rebind != 403 or written or own != 200:
         fails.append(f"L-15: feedback POSTs from another site must get 403 (got {evil}, rebinding {rebind}, written={written}); the viewer's own page 200 (got {own})")
@@ -219,7 +246,7 @@ try:
     if hasattr(gr, "_kill_port") or "lsof" in src16 or "SIGTERM" in src16:
         fails.append("L-16: generate_review.py must not kill other processes on its port")
 except Exception as e:
-    fails.append(f"L-15/16: {type(e).__name__}: {e}")
+    fails.append(f"L-15/16/23: {type(e).__name__}: {e}")
 
 # L-17: run_case notices an input file the agent rewrote within the same timestamp, and one it deleted
 t17 = Path(tempfile.mkdtemp())
@@ -304,4 +331,4 @@ shutil.rmtree(ws, ignore_errors=True)
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 19 creator lessons hold")
+print("ok: 20 creator lessons hold")

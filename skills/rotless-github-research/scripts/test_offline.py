@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -102,7 +103,56 @@ srcsweep.run_source("aur", "CI/CD", 3)
 if not urls or not urls[0].endswith("/search/CI%2FCD"):
     fails.append(f"L-7: a slash in the query must be escaped (asked for {urls[:1]})")
 
+# L-8: finalists are shallow-cloned and grepped (never run), then deleted; code search isn't looped per repo
+md = (skill / "SKILL.md").read_text(encoding="utf-8")
+for need in ("GIT_LFS_SKIP_SMUDGE=1 git -c core.longpaths=true clone --depth 1 --no-recurse-submodules",
+             "D=$(mktemp -d)", "rev-parse HEAD", 'rm -rf "${D:?}"',"never run, install or build anything from it",
+             "never loop code-search queries per repo", "delete your clones when done"):
+    if need not in md:
+        fails.append(f"L-8: SKILL.md must say {need!r}")
+if "read via `gh`, never clone" in md:
+    fails.append("L-8: subagent rule still forbids cloning")
+
+# L-9: a batch GitHub can't answer (502, cut-off body) is halved, and every repo keeps its own row
+ghverify.subprocess.run = lambda cmd, **k: Done(
+    "" if cmd[-1].count("repository(owner") > 2 else
+    json.dumps({"data": {f"r{i}": {"n": n} for i, n in enumerate(re.findall(r'name: "(\w+)"', cmd[-1]))}}))
+try:
+    got9 = ghverify.fetch([("o", f"n{i}") for i in range(5)])
+except SystemExit as e:
+    got9 = f"exit: {e}"
+if got9 != {f"r{i}": {"n": f"n{i}"} for i in range(5)}:
+    fails.append(f"L-9: a failed batch must be split and merged in order (got {got9})")
+ghverify.subprocess.run = lambda *a, **k: Done("")
+try:
+    ghverify.fetch([("o", "a"), ("o", "b")])
+    fails.append("L-9: a total outage must still stop with an error")
+except SystemExit:
+    pass
+
+# L-10: an empty repo has no push date; sorting and printing must survive it
+repo10 = {"html_url": "u", "description": None, "stargazers_count": 1, "created_at": "2026-01-01T00:00:00Z",
+          "fork": False, "archived": False}
+ghsweep.run_query = lambda q, args: (2, [{**repo10, "full_name": "a/empty", "pushed_at": None},
+                                         {**repo10, "full_name": "a/full", "pushed_at": "2026-01-01T00:00:00Z"}])
+sys.argv = ["ghsweep.py", "x", "--sort", "stars"]
+try:
+    with contextlib.redirect_stdout(io.StringIO()) as out10:
+        ghsweep.main()
+    if "a/empty" not in out10.getvalue():
+        fails.append("L-10: the empty repo must be listed")
+except TypeError as e:
+    fails.append(f"L-10: a repo without a push date crashed the sweep: {e}")
+
+# L-11: SKILL.md says --sources takes short ids, and the ids it names are real
+if "`--sources` takes short ids (`hn`, `mcp`, `hf-models`" not in md or not {"hn", "mcp", "hf-models"} <= set(srcsweep.SOURCES):
+    fails.append("L-11: SKILL.md must name real --sources ids")
+
+# L-12: a dead token on another saved gh account must not fail the self-test
+if '"auth", "status", "--active"' not in (scripts / "selftest.py").read_text(encoding="utf-8"):
+    fails.append("L-12: selftest must check only the active gh account")
+
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 7 research-script lessons hold")
+print("ok: 12 research-script lessons hold")

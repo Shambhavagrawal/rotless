@@ -1,8 +1,8 @@
 {
   "skill": "rotless-skill-creator",
   "verified": {
-    "date": "2026-11-03",
-    "note": "page changed with identical length (57674 chars); not re-read in this session, the spec rules the skill states (name, description limits) are unchanged in the validator tests"
+    "date": "2026-12-28",
+    "note": "claude 2.1.358 flags checked; agentskills spec limits re-read, unchanged; upstream headlines and borrowed files read; new repos triaged, 2 watched. codex 0.180 not verified"
   },
   "deps": [
     {
@@ -78,7 +78,7 @@
     {
       "type": "cli",
       "name": "claude",
-      "tested": "2.1.316",
+      "tested": "2.1.358",
       "upstream": "github:anthropics/claude-code",
       "needs": [
         "plugin eval"
@@ -145,6 +145,16 @@
       "id": "lesson-runner-checks",
       "run": "python scripts/test_harness.py",
       "why": "lessons L-2026-11-02-2..4: shortened canary still detected, failed runs keep stderr, run_case keeps registry files"
+    },
+    {
+      "type": "github-repo",
+      "repo": "Lasryy/forgeron",
+      "role": "direct match"
+    },
+    {
+      "type": "github-repo",
+      "repo": "Odinary-AI/skill-creator-king",
+      "role": "direct match"
     }
   ],
   "claims": [
@@ -186,7 +196,9 @@
         ],
         "windowDays": 180,
         "minStars": 1,
-        "_from": "references/prior-art.md"
+        "_from": "references/prior-art.md",
+        "must": "skill[-_ ]?(creat|author|writ|forg|build|maker|studio|evolv|generator)|(creat|author|writ|forg|test|evaluat|optimi[sz])\\w*[^.]{0,40}\\bskills?\\b",
+        "exclude": "\\bvideo|\\bgame|youtube"
       }
     ]
   },
@@ -200,8 +212,8 @@
     "code search hit its 10/min": "prior-art ledger note about the research run, not a claim the skill makes"
   },
   "updated": {
-    "date": "2026-11-03",
-    "note": "L-22: run_case isolates the user's own skills"
+    "date": "2026-12-28",
+    "note": "L-2026-12-28-23"
   },
   "checked": "2026-11-03"
 }

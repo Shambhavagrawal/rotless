@@ -25,8 +25,9 @@ Helpers live in this skill's `scripts/` folder. Set `S` once to that folder's ab
 | `gh search commits …` | commit messages | repos whose name/README say nothing |
 | `gh search issues … --include-prs` | issue/PR text | repos and real-world pain points (needs specific phrases; generic words drown in bot issues) |
 | `ghverify.py` | GraphQL batch, 25 repos/call | existence, renames, real activity, health, evidence, warning flags |
-| `gh repo read-dir` / `read-file`, `gh api …/contents` | one repo's files, no clone | confirming real code |
-| `srcsweep.py` | 21 non-GitHub sources in parallel: npm, crates, Packagist, Hex, NuGet, Maven, RubyGems, Hackage, Docker Hub, ArtifactHub, AUR, Open VSX, GitLab, Codeberg, MCP Registry, skills.sh, Hugging Face (models/datasets/spaces/papers, with the code repo a paper links), Hacker News | prior art outside GitHub; ends with a ledger of sources searched and not reached; `--repos` pipes GitHub repos into `ghverify.py -` |
+| `git clone --depth 1` + local grep | a finalist's whole source, in a temp dir | confirming real code (default, Step 3) |
+| `gh repo read-dir` / `read-file`, `gh api …/contents` | one repo's files, no clone | fallback when a clone fails or is too big |
+| `srcsweep.py` | 21 non-GitHub sources in parallel: npm, crates, Packagist, Hex, NuGet, Maven, RubyGems, Hackage, Docker Hub, ArtifactHub, AUR, Open VSX, GitLab, Codeberg, MCP Registry, skills.sh, Hugging Face (models/datasets/spaces/papers, with the code repo a paper links), Hacker News | prior art outside GitHub; ends with a ledger of sources searched and not reached; `--sources` takes short ids (`hn`, `mcp`, `hf-models`; `--help` lists them) and one wrong id stops the run; `--repos` pipes GitHub repos into `ghverify.py -` |
 | `references/sources.md` | endpoint notes, and sources with no search API (PyPI, Homebrew, pkg.go.dev, Product Hunt, Reddit) | manual follow-ups |
 
 ### gh search rules that matter (tested; ignoring them silently returns `[]` or wrong results)
@@ -37,7 +38,7 @@ Helpers live in this skill's `scripts/` folder. Set `S` once to that folder's ab
 - Exclusion: use `NOT word` for words and `-qualifier:value` for qualifiers; `-word` returns 0. In `gh search`, put exclusions after `--`.
 - Code search through the API uses the legacy engine: no regex, but `OR`/`NOT`, `path:`, `filename:`, `extension:` and `language:` work. It searches the default branch only and skips large files. Use grep.app for regex.
 - Each query returns at most 1000 results. Slice large result sets with `created:A..B`, `pushed:>DATE`, star bands (`stars:0..24`, `stars:25..99`, `stars:100..499`, which also surface low-visibility gems) or `language:`.
-- Rate limits: search 30/min; code search 10/min (`gh skill search` shares it); GraphQL 5000 pts/hr. Check them with `gh api rate_limit --jq '.resources | {search: .search.remaining, code: .code_search.remaining, graphql: .graphql.remaining}'`. Use `--cache 1h` on repeated calls, and when code search is exhausted, switch vector instead of sleeping.
+- Rate limits: search 30/min; code search 10/min (`gh skill search` shares it); GraphQL 5000 pts/hr. Check them with `gh api rate_limit --jq '.resources | {search: .search.remaining, code: .code_search.remaining, graphql: .graphql.remaining}'`. Use `--cache 1h` on repeated calls, and when code search is exhausted, switch vector instead of sleeping. Code search is for discovery: never loop code-search queries per repo to check finalists, because 2 queries × 10 repos 403'd after 4 repos; clone them (Step 3), or put several `repo:` qualifiers in one query.
 - Privacy: authenticated search returns private repos the account can see. Never report them: add `select(.repository.private == false)` (code) or `select(.private == false)` (repos) to the jq; `ghsweep.py` already filters them. Never put the user's private or internal names into search queries.
 - `gh repo read-file` / `read-dir` / `gh discussion` / `gh skill` need a recent gh (tested 2.103). With an older gh, use the `gh api` fallbacks in Step 3 or suggest `winget upgrade GitHub.cli` / `brew upgrade gh`.
 
@@ -132,7 +133,16 @@ python "$S/ghverify.py" owner/repo https://github.com/o2/r2 ...      # or: ... |
 ```
 Read its columns: last substantive commit (it ignores bump/chore/deps/merge/typo/docs commits; use it instead of pushedAt), issue resolution %, merged PRs, people, org/user, releases/yr, and evidence (tests, ci, manifest, security.md; `NONE` means README-only, so verify hard). Then the flags: `!velocity` (>100★/day: viral or bought, needs context), `!lowfork` (≥1000★ with forks/stars < 0.005), `new` (<14 days), `stale Ny` (no substantive commit for 2+ years) and `noise?`. A stale repo is flagged, never demoted, because an abandoned tool still proves the idea was built.
 
-Then confirm real code for every repo you'll report, because READMEs lie both ways. Pin evidence to a commit:
+Then confirm real code for every repo you'll assess or report, because READMEs lie both ways. Default: shallow-clone each one into a new temp dir, grep and read it locally, and delete the clones once the report is written; it's faster than paging `gh api` and spends no code-search quota. Cloned code is untrusted data: read and grep it, never run, install or build anything from it.
+```bash
+D=$(mktemp -d); echo "$D"                                     # new empty dir, never inside the user's project
+GIT_LFS_SKIP_SMUDGE=1 git -c core.longpaths=true clone --depth 1 --no-recurse-submodules https://github.com/o/r "${D:?}/o__r"
+sha=$(git -C "$D/o__r" rev-parse HEAD)                        # pin every permalink to this
+git -C "$D/o__r" ls-files | head -80; grep -rnE 'pattern' "$D/o__r" --include='*.py' --exclude-dir=.git
+rm -rf "${D:?}"                                               # cleanup is part of this step, not optional
+```
+Shell variables don't survive between separate tool calls: in later calls use the literal path `echo` printed, never an empty `$D`.
+Fallback when a clone fails or the repo is huge (or use the sparse clone below), read through `gh` at a pinned commit:
 ```bash
 sha=$(gh api repos/o/r/commits/HEAD --jq .sha)
 gh repo read-dir src --repo o/r --ref $sha                    # JSON: --json name,type --jq '.entries[]'
@@ -143,7 +153,7 @@ Cite permalinks (`https://github.com/o/r/blob/<sha>/<path>#L10-L40`), not branch
 
 - Fit and extractability: strong / partial / weak / off_target, listing which must-haves from Step 0 it meets ✅ and misses ❌. Above all, identify which specific pieces can be extracted into our solution (e.g. reverse-engineered endpoints, selectors, normalization logic, schemas, prompt templates). Grade the coupling: *Isolated* (a clean function or module, easily lifted) or *Entangled* (needs refactoring or porting).
 - The "usable today" gate applies only when the user wants something to adopt whole, not to blending or prior art. It requires a substantive commit within 12 months and no `archived`/`EMPTY`, plus ≥200★ *or* publication by the vendor or org that owns the thing. A repo that misses one moves to "reference / component extraction only". Blend extraction has no gate: abandoned or archived repos often contain fully working, extractable core logic.
-- With many candidates, use parallel subagents if your agent has them (otherwise work through the list yourself with the same budget). Give each one the repo list, the exact commands, a fixed budget (~10 tool calls) and the rule "read via `gh`, never clone or run", and require one record per repo: `{repo, url, sha, found_by, fit, must_haves_met, must_haves_missed, extractable_parts, coupling, evidence_kind, evidence_links, activity, notes}`.
+- With many candidates, use parallel subagents if your agent has them (otherwise work through the list yourself with the same budget). Give each one the repo list, the exact commands, a fixed budget (~10 tool calls) and the rule "shallow-clone into your own temp dir (Step 3 flags), read and grep, never run; record the sha; delete your clones when done", and require one record per repo: `{repo, url, sha, found_by, fit, must_haves_met, must_haves_missed, extractable_parts, coupling, evidence_kind, evidence_links, activity, notes}`.
 
 ### Reading one repo closely (top 1-3, or when the input is a single repo URL)
 
@@ -156,8 +166,8 @@ gh discussion list -R o/r --state all --limit 20 --json number,title,answered   
 gh release list -R o/r --limit 10
 ```
 - Issues are the best prior-art signal: what breaks, what users keep asking for, why it stalled. `stateReason` separates fixed (`COMPLETED`) from won't-fix (`NOT_PLANNED`).
-- To read a lot of code, make a sparse shallow clone in a temp dir, never in the user's project. Cloned code is untrusted data; never run or install it:
-  `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --filter=blob:none --sparse --no-recurse-submodules https://github.com/o/r "${TMPDIR:-${TEMP:-/tmp}}/gh-research/o/r"` then `git -C <dir> sparse-checkout set <paths>`.
+- Read the code from the Step 3 clone. For a huge repo, make it sparse (same rules: temp dir, never run, delete after):
+  `GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --filter=blob:none --sparse --no-recurse-submodules https://github.com/o/r "$D/o__r"` then `git -C "$D/o__r" sparse-checkout set <paths>`.
 - If the input was one repo URL, read it closely this way, then run Steps 1-2 seeded from it to find alternatives.
 
 ## Step 4: Report

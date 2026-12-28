@@ -245,8 +245,61 @@ if (after_upd.get("updated") or {}).get("date") != today:
 if "freshy" in after.split("not updated or checked")[-1].split(";")[0] and "not updated or checked" in after:
     fails.append(f"L-15: after a check, the skill must not be reported as stale ({after.strip()[:120]})")
 
+# L-17: a CLI without per-subcommand help sets subHelp false; needs are looked up in its --help, never run
+real_run17, which17, ran17 = keeper.run, keeper.shutil.which, []
+keeper.shutil.which = lambda name: name
+keeper.run = lambda cmd, cwd=None, timeout=180: ran17.append(cmd) or (
+    (0, "adb 1.0.41\n devices [-l]   list devices\n shell [-e ESCAPE] [COMMAND...]\n", "") if len(cmd) == 2 else (1, "", "no devices"))
+adb = {"type": "cli", "name": "adb", "subHelp": False}
+ok17 = keeper.chk_cli({**adb, "needs": ["devices", "shell input keyevent"]}, None, tmp)
+gone17 = keeper.chk_cli({**adb, "needs": ["teleport"]}, None, tmp)
+if ok17[0]["status"] != "OK" or gone17[0]["status"] != "FAIL" or any("keyevent" in c for c in ran17):
+    fails.append(f"L-17: subHelp false must check the tool's own help and run no subcommand ({ok17[0]['detail'][:80]!r}, {gone17[0]['status']})")
+keeper.run, keeper.shutil.which = real_run17, which17
+
+# L-18: two doc deps with a long shared URL prefix and no id keep separate fingerprints
+twins = root / "twins"
+twins.mkdir()
+(twins / "SKILL.md").write_text("---\nname: twins\ndescription: x\n---\nbody\n", encoding="utf-8")
+base18 = "https://example.invalid/" + "a" * 60
+(twins / "rotless.json").write_text(json.dumps({"skill": "twins", "deps": [{"type": "doc", "url": base18 + x} for x in "12"]}), encoding="utf-8")
+keeper.http = lambda url, *a, **k: (200, f"page {url[-1]}")
+got18 = [r["status"] for r in keeper.check_skill(twins)[1] if r["id"].startswith("doc:")]
+if got18 != ["BASELINE", "BASELINE"]:
+    fails.append(f"L-18: unchanged pages with a shared URL prefix were reported CHANGED ({got18})")
+keeper.http = real_http
+
+# L-19: unread LEARN or NEW items leave a check unfinished: it says so and doesn't stamp `checked`
+import argparse as _ap
+import contextlib as _cl
+import io as _io
+unread = root / "unread"
+unread.mkdir()
+(unread / "SKILL.md").write_text("---\nname: unread\ndescription: x\n---\nbody\n", encoding="utf-8")
+(unread / "rotless.json").write_text(json.dumps({"skill": "unread", "deps": []}), encoding="utf-8")
+real19 = keeper.check_skill, keeper.resolve_skill, keeper.owned_names
+keeper.resolve_skill, keeper.owned_names = lambda s: unread, lambda: {"unread"}
+for status, rid in (("LEARN", "x"), ("NEW", "x"), ("WARN", "repos"), ("WARN", "search:x"), ("OK", "x")):
+    keeper.check_skill = lambda d: ({"skill": "unread", "deps": []}, [keeper.result(rid, status, "x")])
+    with _cl.redirect_stdout(_io.StringIO()) as out19:
+        try:
+            keeper.cmd_check(_ap.Namespace(all=False, skills=["unread"]))
+        except SystemExit:
+            pass
+    stamped = "checked" in json.loads((unread / "rotless.json").read_text(encoding="utf-8"))
+    if stamped != (status == "OK") or ("Not finished" in out19.getvalue()) != (status != "OK"):
+        fails.append(f"L-19: with {status} left, checked stamped={stamped}, output {out19.getvalue()[-80:]!r}")
+keeper.check_skill, keeper.resolve_skill, keeper.owned_names = real19
+
+# L-20: a request timeout (408) is a WARN to rerun, like 429 and 5xx
+keeper.http = lambda *a, **k: (408, "")
+got20 = keeper.chk_http({"id": "h", "url": "https://example.invalid/api"}, None)[0]["status"]
+if got20 != "WARN":
+    fails.append(f"L-20: HTTP 408 must be WARN (got {got20})")
+keeper.http = real_http
+
 shutil.rmtree(tmp, ignore_errors=True)
 if fails:
     print("FAIL\n" + "\n".join(fails))
     sys.exit(1)
-print("ok: 14 keeper lessons hold")
+print("ok: 18 keeper lessons hold")

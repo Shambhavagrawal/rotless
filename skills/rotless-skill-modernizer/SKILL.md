@@ -22,6 +22,15 @@ Anthropic's upstream skill-creator also works for the build step if it's install
 
 Checks run only on demand, with no scheduler. Acting on a result needs an agent harness and a person.
 
+## Default run (no command named)
+
+"Run it", "check my skills" or "run on all" means the whole pass, not only the report:
+
+1. Run `check` on each skill.
+2. Read every LEARN item (its commits and diff) and triage every NEW repo in the same run, without asking first: skip unrelated ones by name and description, read the SKILL.md or README of those that do the same job. Look for bugs they fixed that our code still has.
+3. Propose the edits as in `fix`, including the repos worth recording. After the author's approval, apply them, `ack` what was read, and run `check` again so `checked` is stamped.
+4. Report what was borrowed, what was skipped and why. Anything unread is named as not done, never left for the user to notice.
+
 ## new <idea>
 
 Creating a skill starts in rotless-skill-creator. It runs prior art (rotless-github-research), the failing baseline, the build and the tests, then hands back here for `init` and the first `check`, and adds the field-notes footer. If it isn't installed, build the skill with any authoring guide, then continue below.
@@ -69,10 +78,10 @@ Only verified repos go in the table. The 3-8 queries that produced relevant hits
 1. `python "$K" check <skill>`, or read today's digest in the registry's `digests/`.
 2. For each FAIL or CHANGED item, open the cited line or script and find out what's true now. Use rotless-github-research for a renamed or replaced tool, repo or endpoint, and the docs for a CLI flag or API field. If you needed research, update `references/prior-art.md`.
    - For each LEARN item, read the listed commits and the diff link; for a borrowed file, read what changed in it. Decide whether the skill should adopt the improvement. Either way, `ack` it once reviewed, so the next check only shows later commits.
-   - For NEW repos in the landscape, offer to research them: "N new repos appeared in this skill's space. Want me to look at what we could borrow?" On a yes, use rotless-github-research to read each one closely (what it does, what's worth borrowing or citing, what to ignore), add the outcome to `references/prior-art.md` (a Repos row with its role and what to take) and to `rotless.json` (a `github-repo` dep for anything borrowed or cited), then `python "$K" ack <skill> search:<name>`. NEW repos keep showing in every check until they're acked, so nothing new is missed.
+   - For NEW repos in the landscape, research them in the same run (reading needs no approval; edits do). Triage by name and description, use rotless-github-research to read closely the ones that do the same job (what's worth borrowing or citing, what to ignore), then propose adding the outcome to `references/prior-art.md` (a Repos row with its role and what to take) and to `rotless.json` (a `github-repo` dep for anything borrowed or cited), and after approval run `python "$K" ack <skill> search:<name>`. NEW repos keep showing in every check until they're acked, so nothing new is missed.
    - Notes about how the skill behaves in use (failures, corrections, better ways) go to rotless-skill-refiner's retro, because they aren't drift.
 3. Edit the skill following rotless-skill-creator's *Step 6: Improve*, and update `rotless.json` in the same change. **Gate:** show the diff of both files and apply it only after approval.
-4. If the skill has test cases (`evals/`), re-run them, including every lesson case listed in `references/lessons.md`. Then run `python "$K" check <skill>`; it should show no FAIL, CHANGED or GAP. Finish with `python "$K" ack <skill> [IDs] --note "what was verified"`, and, since the skill changed, `python "$K" updated <skill> --note "what changed"`.
+4. If the skill has test cases (`evals/`), re-run them, including every lesson case listed in `references/lessons.md`. Then run `python "$K" check <skill>`; it should show no FAIL, CHANGED or GAP. Finish with `python "$K" ack <skill> [IDs] --note "what was verified"`, and, since the skill changed, `python "$K" updated <skill> --note "what changed"`. If that `ack` covered LEARN or NEW items, run `check` once more to stamp `checked`.
 
 ## refresh <skill>
 
@@ -88,7 +97,7 @@ This re-runs the prior-art research. New tools appear and old ones die, so the v
 Checks run only when someone asks; there's no scheduler. To make sure people remember to ask, each skill's `rotless.json` records two dates:
 
 - `updated`: when the skill last changed. rotless-skill-creator sets it when it builds the skill (through `init`), rotless-skill-refiner when it applies a lesson, and this skill's `fix` when it repairs one: `python "$K" updated <skill> --note "what changed"`.
-- `checked`: when a `check` last found nothing that needs fixing. `check` sets it.
+- `checked`: when a `check` last found nothing that needs fixing and nothing unread (LEARN, NEW, or a lookup that failed). `check` sets it.
 
 A skill is due when the newer of the two (or `verified.date`) is more than `remindAfterDays` old: 15 days unless its `rotless.json` sets another number, for example 7 for a skill that wraps a fast-moving API. The field-notes footer in every skill built with rotless has the agent run `status` once per session, after a task with that skill, and ask whether to run this skill when `status` lists it as due. `status` covers only the skills the user owns, so skills installed from someone else, rotless's own included, never ask. `list` shows each skill's age, and `status` names the skills that are due.
 
@@ -146,7 +155,7 @@ Statuses:
   "ignore": ["python"], "_ignoreWhy": {"python": "runtime, not a versioned dependency"},
   "landscape": {"searches": [{"name": "my-space", "queries": ["…"], "must": "regex", "exclude": "regex", "windowDays": 180}]} }
 ```
-Claim checks: `{"gh": <api path>, "jsonPath", "equals"|"min"}`, `{"http": url, "jsonPath", …}`, `{"run": cmd, "exit": 0}` or `{"run": cmd, "regex": …}`. A claim's `quote` must appear in SKILL.md or `references/`, and the report gives its file:line. A `skill` dep may point at a synced copy under `<skills folder>/synced/` (e.g. one from claude.ai), which is looked up read-only, newest copy first.
+A CLI without per-subcommand help (such as `adb`) takes `"subHelp": false`: `needs` is then looked up in the tool's own `--help`, and no subcommand is run. Claim checks: `{"gh": <api path>, "jsonPath", "equals"|"min"}`, `{"http": url, "jsonPath", …}`, `{"run": cmd, "exit": 0}` or `{"run": cmd, "regex": …}`. A claim's `quote` must appear in SKILL.md or `references/`, and the report gives its file:line. A `skill` dep may point at a synced copy under `<skills folder>/synced/` (e.g. one from claude.ai), which is looked up read-only, newest copy first.
 
 ## Rules
 

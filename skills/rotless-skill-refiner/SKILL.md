@@ -92,7 +92,7 @@ The check must fail on the snapshot and pass on the edited skill. A check that p
 
 An optimization must measure better with nothing worse. Run the same cases on the snapshot and the edited skill (rotless-skill-creator's runs and `aggregate_benchmark`), at least 2 runs each so one lucky run doesn't decide. Keep the change only if:
 - the target improves (time, tokens, tool calls, steps, or output quality judged by a blind comparison), and
-- the pass rate doesn't drop and every existing check still passes.
+- no case that passed before fails now (compare case by case, because a better average can hide a broken case), and every existing check still passes.
 
 When the metric is deterministic (a script's run time, number of API calls, lines of SKILL.md), add a guard to `rotless.json` (a `command` check with the new threshold) so it can't creep back. Agent-run metrics (tokens, time) go into `lessons.md` as the new baseline the next optimize retro must beat.
 

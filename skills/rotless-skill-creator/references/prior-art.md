@@ -18,6 +18,8 @@ Fallback: if a fork is unwanted, write a clean-room creator modelled on openai/s
 | `tripleyak/SkillForge` | partial | 916 | 2026-07-29 | MIT | `scripts/run_skill_evals.py` static trigger lint (fallback), triggers.json with near_miss/holdout; avoid its single-skill simulated router |
 | `alibaba/skill-up` | adjacent | 1408 | 2026-10-27 | Apache-2.0 | optional heavy eval backend: multi-engine (claude_code, codex, qwen…), baselines, rule_based judges, imports evals.json |
 | `rpamis/comet` | adjacent | 3263 | 2026-11-01 | unknown | skill harness for evaluated workflows; not deep-read |
+| `Lasryy/forgeron` | direct match | 1 | 2026-12-09 | MIT | asks first whether a skill is the right mechanism (hook, MCP server, instructions file); not adopted yet |
+| `Odinary-AI/skill-creator-king` | direct match | 1 | 2026-12-02 | MIT | scans a target skill for credentials before reading it; read-only by default; not adopted yet |
 
 ## Queries
 - `skill creator`

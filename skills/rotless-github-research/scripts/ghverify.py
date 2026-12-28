@@ -93,7 +93,12 @@ def fetch(batch):
     try:
         out = json.loads(r.stdout)
     except json.JSONDecodeError:
-        sys.exit(f"GraphQL call failed: {r.stderr.strip()}")
+        if len(batch) == 1:
+            sys.exit(f"GraphQL call failed: {r.stderr.strip()}")
+        # GitHub answers a heavy batch with a 502 or a cut-off body: halve it (lesson L-2026-12-28-1)
+        mid = len(batch) // 2
+        left, right = fetch(batch[:mid]), fetch(batch[mid:])
+        return left | {f"r{int(k[1:]) + mid}": v for k, v in right.items()}
     fatal = [e.get("message", "") for e in out.get("errors") or [] if e.get("type") != "NOT_FOUND"]
     if fatal:
         sys.exit(f"GraphQL call failed: {'; '.join(fatal)[:300]}")

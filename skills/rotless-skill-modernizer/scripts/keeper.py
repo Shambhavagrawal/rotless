@@ -219,13 +219,19 @@ def chk_cli(d, prev, skill_dir):
     code, so, se = run(shlex.split(d.get("versionCmd") or f"{name} --version"))
     installed = ver(so + se)
     tested = ver(d.get("tested"))
-    for sub in d.get("needs", []):
+    if d.get("subHelp") is False:  # no per-subcommand help (adb): look the first word up in the tool's own help
+        _, so, se = run([name, "--help"])
+        gone = [s for s in d.get("needs", []) if not re.search(rf"(?m)^\s*{re.escape(s.split()[0])}\b", so + se)]
+        out += [result(f"{cid}:{s}", "FAIL", f"`{name} --help` no longer lists `{s.split()[0]}`",
+                       f"find the replacement for `{name} {s}` and edit the skill") for s in gone]
+    for sub in d.get("needs", []) if d.get("subHelp") is not False else []:
         # many CLIs (gh, claude) exit 0 and print the parent's help for an unknown subcommand,
         # so a subcommand exists only if its own help names it ("USAGE gh repo read-dir …")
         c, so, se = run([name, *sub.split(), "--help"])
         if c != 0 or f"{name} {sub}".lower() not in re.sub(r"\s+", " ", so + se).lower():
             out.append(result(f"{cid}:{sub}", "FAIL", f"`{name} {sub}` no longer exists",
-                              f"SKILL.md tells readers to use `{name} {sub}`: find the replacement and edit the skill"))
+                              f"SKILL.md tells readers to use `{name} {sub}`: find the replacement and edit the skill "
+                              f"(if it works and `{name}` has no per-subcommand help, set \"subHelp\": false)"))
     latest = None
     if d.get("upstream", "").startswith("github:"):
         try:
@@ -377,11 +383,11 @@ def chk_repos(deps, state):
 
 def transient(status):
     """A server outage or rate limit says nothing about the endpoint moving (lesson L-2026-11-02-8)."""
-    return status == 429 or status >= 500
+    return status in (408, 429) or status >= 500
 
 
 def chk_http(d, prev):
-    cid = d.get("id") or f"http:{d['url'][:60]}"
+    cid = d.get("id") or f"http:{d['url']}"
     exp = d.get("expect", {})
     try:
         status, body = http(d["url"], d.get("body"), d.get("headers"))
@@ -447,7 +453,7 @@ def chk_package(d, prev):
 
 
 def chk_doc(d, prev):
-    cid = d.get("id") or f"doc:{d['url'][:60]}"
+    cid = d.get("id") or f"doc:{d['url']}"
     try:
         status, body = http(d["url"], headers={"Accept": "text/html,text/plain,*/*"})
     except Exception as e:
@@ -534,8 +540,8 @@ def chk_search(d, prev):
     st = {"seen": sorted(prev["seen"])}
     if not new:
         return [result(cid, "OK", "no new repos")], st
-    lines = "; ".join(f"{r['fullName']} ({r['stars']}★) {r['description'][:60]}" for r in new[:8])
-    return [result(cid, "NEW", f"{len(new)} new repo(s): {lines}" + (" …" if len(new) > 8 else ""),
+    lines = "; ".join(f"{r['fullName']} ({r['stars']}★) {r['description'][:60]}" for r in new)
+    return [result(cid, "NEW", f"{len(new)} new repo(s): {lines}",
                    f"research them with rotless-github-research (borrow, cite or ignore), record the outcome in "
                    f"references/prior-art.md, then `keeper.py ack <skill> {cid}`", value=[r["fullName"] for r in new])], st
 
@@ -620,7 +626,7 @@ def check_skill(skill_dir):
             elif t == "package":
                 results += chk_package(d, None)
             elif t == "doc":
-                cid = d.get("id") or f"doc:{d['url'][:60]}"
+                cid = d.get("id") or f"doc:{d['url']}"
                 r, st = chk_doc(d, state.get(cid))
                 results += r
                 if st is not None:
@@ -720,7 +726,13 @@ def cmd_check(args):
         (REGISTRY / "digests" / f"{d.name}-{dt.date.today().isoformat()}.md").write_text(report + "\n", encoding="utf-8")
         s = {k: sum(r["status"] == k for r in results) for k in STATUS_ORDER}
         needs_action |= bool(s["FAIL"] or s["CHANGED"])
-        if not (s["FAIL"] or s["CHANGED"]):  # nothing drifted: the skill is current as of today (L-2026-11-02-15)
+        unread = [r["id"] for r in results if r["status"] == "WARN" and (r["id"] == "repos" or r["id"].startswith("search:"))]
+        if unread:
+            print(f"\n## Not finished: {', '.join(unread)} couldn't be looked up; rerun later. `checked` stays unstamped until then.")
+        if s["LEARN"] or s["NEW"]:  # unread upstream changes: the review isn't finished (L-2026-12-28-19)
+            print(f"\n## Not finished: {s['LEARN']} LEARN and {s['NEW']} NEW item(s) unread\n"
+                  "Review them now, in this run (SKILL.md, Default run), then `ack` them. `checked` stays unstamped until then.")
+        elif not (s["FAIL"] or s["CHANGED"] or unread):  # nothing drifted: the skill is current as of today (L-2026-11-02-15)
             man["checked"] = dt.date.today().isoformat()
             save_json(manifest(d), man)
         commit_registry(f"check {d.name}: " + ", ".join(f"{v} {k}" for k, v in s.items() if v))
@@ -1172,8 +1184,8 @@ def cmd_status(_):
             bad.append(f"{d.name} ({s.get('FAIL', 0)} fail, {s.get('CHANGED', 0)} changed)")
         if s.get("GAP"):
             gaps.append(f"{d.name} ({s['GAP']})")
-        if s.get("LEARN"):
-            learn.append(f"{d.name} ({s['LEARN']})")
+        if s.get("LEARN") or s.get("NEW"):
+            learn.append(f"{d.name} ({', '.join(f'{s[k]} {k}' for k in ('LEARN', 'NEW') if s.get(k))})")
         pa = read_prior_art(d)
         if pa and pa.get("date") and (dt.date.today() - dt.date.fromisoformat(pa["date"])).days > PRIOR_ART_STALE_DAYS:
             old_prior.append(f"{d.name} ({(dt.date.today() - dt.date.fromisoformat(pa['date'])).days}d)")
@@ -1193,7 +1205,7 @@ def cmd_status(_):
     if gaps:
         msg += "; manifest gaps: " + ", ".join(gaps)
     if learn:
-        msg += "; upstream changes to review: " + ", ".join(learn)
+        msg += "; upstream changes and new repos to review: " + ", ".join(learn)
     if old_prior:
         msg += f"; prior art older than {PRIOR_ART_STALE_DAYS} days (consider `refresh`): " + ", ".join(old_prior)
     if notes:

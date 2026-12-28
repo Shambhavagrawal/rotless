@@ -92,7 +92,8 @@ def main():
                 continue
             seen[name] = {
                 "fullName": name, "url": r["html_url"], "description": r.get("description") or "",
-                "stars": r["stargazers_count"], "pushedAt": r["pushed_at"], "createdAt": r["created_at"],
+                "stars": r["stargazers_count"], "pushedAt": r["pushed_at"] or "",  # null for an empty repo
+                "createdAt": r["created_at"],
                 "language": r.get("language"), "topics": r.get("topics", []),
                 "isFork": r["fork"], "isArchived": r["archived"], "matched": [q],
             }

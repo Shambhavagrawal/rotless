@@ -57,7 +57,8 @@ def gh_installed():
 
 
 def gh_auth():
-    return ("PASS", "logged in") if run(["gh", "auth", "status"])[0] == 0 else ("FAIL", "run `gh auth login`")
+    # --active: only the account in use counts; another saved account with a dead token must not fail the skill
+    return ("PASS", "logged in") if run(["gh", "auth", "status", "--active"])[0] == 0 else ("FAIL", "run `gh auth login`")
 
 
 def gh_commands():

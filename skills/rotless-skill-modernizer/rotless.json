@@ -1,14 +1,14 @@
 {
   "skill": "rotless-skill-modernizer",
   "verified": {
-    "date": "2026-11-02",
-    "note": "gh 2.103.3; re-read both docs 2026-11-02: metadata string->string and argument-hint rejected outside Claude Code still hold; agent-agnostic wording"
+    "date": "2026-12-28",
+    "note": "gh 2.108.0; doc rules we rely on re-read (metadata strings, unknown keys rejected, --no-publish), still hold; 34 new repos triaged, none kept"
   },
   "deps": [
     {
       "type": "cli",
       "name": "gh",
-      "tested": "2.103.3",
+      "tested": "2.108.0",
       "upstream": "github:cli/cli",
       "needs": [
         "api",
@@ -92,10 +92,27 @@
       "type": "command",
       "id": "lesson-keeper-checks",
       "run": "python scripts/test_keeper.py",
-      "why": "lessons L-2026-11-02-2..7: python mapping, {skill} paths, GraphQL errors, backticked quotes, ownership gate, lint"
+      "why": "lessons L-2026-11-02-2..15 and L-2026-12-28-17..20"
     }
   ],
-  "claims": [],
+  "claims": [
+    {
+      "id": "lesson-subhelp",
+      "quote": "A CLI without per-subcommand help",
+      "check": {
+        "run": "python scripts/test_keeper.py",
+        "exit": 0
+      }
+    },
+    {
+      "id": "lesson-default-run",
+      "quote": "means the whole pass, not only the report",
+      "check": {
+        "run": "python scripts/test_keeper.py",
+        "exit": 0
+      }
+    }
+  ],
   "landscape": {
     "searches": [
       {
@@ -123,8 +140,8 @@
     "gh repo read-dir": "named in DESIGN.md as an example of gh's help behaviour, not used"
   },
   "updated": {
-    "date": "2026-11-02",
-    "note": "L-2026-11-02-16: reminder through keeper.py status, owned skills only; 20-query trigger set"
+    "date": "2026-12-28",
+    "note": "L-2026-12-28-17..20"
   },
-  "checked": "2026-11-02"
+  "checked": "2026-12-28"
 }

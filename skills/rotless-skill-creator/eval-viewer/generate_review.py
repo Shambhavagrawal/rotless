@@ -467,6 +467,13 @@ class ReviewHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         if not self._own_page():
+            # read the body first: closing with unread data can reset the connection before the 403 arrives (L-2026-12-28-23)
+            length = self.headers.get("Content-Length") or "0"
+            self.connection.settimeout(2)  # a length longer than the body must not hold up the server
+            try:
+                self.rfile.read(min(int(length), 1 << 20) if length.isdecimal() else 0)
+            except (OSError, ValueError):
+                pass
             self.send_error(403)
             return
         if self.path == "/api/feedback":

@@ -100,3 +100,27 @@ Kept by rotless-skill-refiner. Each lesson has a check that failed on the old sk
 - Change: Start: the field-notes footer (every rotless skill, both templates) runs `keeper.py status` once per session and offers a check only when `status` lists the skill as due, and never in a reply that must stay machine-readable. Stop: reading `rotless.json` and comparing dates after every task
 - Check: tests/check_repo.py check 7 (fails while any footer lacks `keeper.py status`; red on the old footers, green after)
 - Why: `status` already lists only owned skills, but the footer didn't use it, so 15 days after install everyone would be asked to modernize rotless's own skills, which the modernizer then refuses; it also cost a file read after every task
+
+## L-2026-12-28-17: CLIs without per-subcommand help
+- From: n-20261121193056-738d (failure) · verdict: fix
+- Change: Start: a cli dep can set `"subHelp": false`; `needs` is then looked up in `<tool> --help` and no subcommand is run, and the FAIL hint names the option (scripts/keeper.py chk_cli, SKILL.md)
+- Check: scripts/test_keeper.py L-17 (red on snapshot 20261228, green after)
+- Why: `adb devices --help` exits 1, so working commands were reported as gone, and probing `adb shell … --help` can reach a connected phone
+
+## L-2026-12-28-18: long URLs don't share a check id
+- From: n-20261210223853-4941 (failure) · verdict: fix
+- Change: Stop: cutting the URL to 60 characters in default doc and http ids (scripts/keeper.py). A doc dep with a longer URL and no `id` records a new baseline once, so a change since its last check is missed that one time
+- Check: scripts/test_keeper.py L-18 (red on snapshot 20261228, green after)
+- Why: docs with the same URL prefix overwrote each other's fingerprint and reported CHANGED on the first check
+
+## L-2026-12-28-19: a run isn't finished while upstream changes are unread
+- From: n-20261228080313-d58c (correction) · verdict: fix
+- Change: Start: *Default run* in SKILL.md says a plain run checks, then reads LEARN and NEW items in the same pass; `check` prints "Not finished" and leaves `checked` unstamped while any are unread or couldn't be looked up, `status` counts NEW, and the report lists every new repo instead of the first 8 | Stop: asking before reading new repos (`fix`)
+- Check: scripts/test_keeper.py L-19 (red on snapshot 20261228, green after) + claim `lesson-default-run`
+- Why: a check with 8 LEARN and 62 NEW items exited clean and stamped `checked`, which silenced the reminder for 15 days; the agent stopped there and the user had to ask
+
+## L-2026-12-28-20: a request timeout isn't a moved endpoint
+- From: upstream review 2026-12-28, nohseongmin/claude-skill-finder #37 · verdict: fix
+- Change: Start: `transient` includes HTTP 408 (scripts/keeper.py)
+- Check: scripts/test_keeper.py L-20 (red on snapshot 20261228, green after)
+- Why: they had reported live repos as dead on a 408; our check would have reported FAIL "the endpoint changed or moved"

@@ -24,6 +24,8 @@ Differentiator: hook-free capture through a footer inside each owned skill; one 
 | `ZainRizvi/git-workflow-guards` | borrowed idea + name collision | 0 | 2026-10-31 | MIT | `skills/ratchet-harness/SKILL.md` guard before fix, rules never silently removed; owns the names ratchet-retro and ratchet-harness |
 | `alibaba/skill-up` | adjacent | 1408 | 2026-10-27 | Apache-2.0 | evaluation + evolution engine; possible optional backend for running refiner checks |
 | `nhunsaker/github-triage-agent-tutorial` | adjacent (other domain) | 4 | 2026-10-25 | none | ideas only, nothing taken: its flywheel chapter (`docs/tutorial/08-build-the-flywheel.md` at cd06fb3) diffs the bot's decision against the human's labels at close, dedups corrections on (issue, dimension), counts bot-to-human pairs and proposes a rule from a cluster of agreeing corrections. The refiner already covers this with field notes, `notes.py stats` hot spots and a check per lesson; notes are free text, so there is no from/to pair to count |
+| `alchaincyf/darwin-skill` | direct match (optimize) | 7482 | 2026-12-24 | MIT | names the evidence grade of a result (static check, read, blind run, real environment); held-out cases run only at the end; not adopted yet |
+| `assassin808/learn-from-lessons` | adjacent (capture) | 41 | 2026-11-09 | MIT | mines lessons from past session transcripts, each linked to its turn; not adopted yet |
 
 ## Queries
 - `self-improving skills`
