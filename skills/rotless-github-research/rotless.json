@@ -306,7 +306,7 @@
       "type": "command",
       "id": "lesson-offline-checks",
       "run": "python scripts/test_offline.py",
-      "why": "lessons L-2026-11-02-1..7, L-2026-11-17-1 and L-2026-12-28-1..9 (scripts and guarded text)"
+      "why": "lessons L-2026-11-02-1..7, L-2026-11-17-1 and L-2026-12-28-1..10 (scripts and guarded text)"
     },
     {
       "type": "github-repo",
@@ -411,6 +411,14 @@
         "run": "python scripts/test_offline.py",
         "exit": 0
       }
+    },
+    {
+      "id": "lesson-community-pass",
+      "quote": "always includes a community pass and a second pass",
+      "check": {
+        "run": "python scripts/test_offline.py",
+        "exit": 0
+      }
     }
   ],
   "landscape": {
@@ -445,7 +453,7 @@
   },
   "updated": {
     "date": "2026-12-28",
-    "note": "L-2026-12-28-8..9"
+    "note": "L-2026-12-28-10"
   },
   "checked": "2026-12-28"
 }

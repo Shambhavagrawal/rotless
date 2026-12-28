@@ -61,3 +61,9 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - Change: Start: `KEY` matches a secret's name with any prefix (`DB_PASSWORD`, `client_secret`, `accessToken`, `AWS_SECRET_ACCESS_KEY`); `:=`, `=>`, `--password X`, YAML blocks and values starting with a delimiter are covered (scripts/notes.py). Continue: token counts such as `tokens: 38000` stay readable
 - Check: notes.py selftest (the new assertions fail on snapshot 20261228-085357, pass now)
 - Why: the pattern needed the bare word, so `DB_PASSWORD=…` was stored in full. Compared with the original pattern on about 390,000 random inputs, 3 came out worse, all of them several secrets run together with unbalanced quotes
+
+## L-2026-12-28-11: a retro reads past runs, not only notes
+- From: n-20261228093226-9b0a (correction) · verdict: fix
+- Change: Start: scripts/traces.py reports past runs from the agent's saved sessions; Gather step 2 reads it before the notes and logs what nobody logged (SKILL.md)
+- Check: `traces.py selftest` + claim `lesson-past-runs` (both missing from the snapshot taken before this change)
+- Why: 7 of 13 past sessions that used rotless-github-research logged no note, and none of the 7 that used rotless-skill-creator did. Reading them showed a repeated request nobody had noted and a 10-minute check. About 37 GB of sessions took 26 to 29 seconds. An independent review found that the first version cut text before redacting it, which could show part of a secret; the selftest now covers that

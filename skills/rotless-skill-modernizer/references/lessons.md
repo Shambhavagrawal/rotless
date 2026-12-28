@@ -124,3 +124,9 @@ Kept by rotless-skill-refiner. Each lesson has a check that failed on the old sk
 - Change: Start: `transient` includes HTTP 408 (scripts/keeper.py)
 - Check: scripts/test_keeper.py L-20 (red on snapshot 20261228, green after)
 - Why: they had reported live repos as dead on a 408; our check would have reported FAIL "the endpoint changed or moved"
+
+## L-2026-12-28-21: network checks run side by side
+- From: n-20261228093227-0593 (optimization) · verdict: optimize
+- Change: Start: http, mcp, package and doc checks run in 8 threads; results keep the manifest's order (scripts/keeper.py check_skill)
+- Check: scripts/test_keeper.py L-21 (red on the snapshot taken before this change, green after); rotless-github-research took 31 to 38 s before and 21 to 21 s after, 2 runs each on the same day, same results
+- Why: 49 of 71 seconds went to one address after another, 30 of them to a single timeout. The cause of a past 609-second check wasn't found

@@ -24,6 +24,7 @@ Never writes to a skill folder except `ack` (rotless.json) and `init` (rotless.d
 skills folder if one exists there, otherwise ~/.skill-registry (override with $SKILL_REGISTRY).
 """
 import argparse
+import concurrent.futures
 import datetime as dt
 import hashlib
 import html
@@ -614,20 +615,21 @@ def check_skill(skill_dir):
     results = []
     deps = man.get("deps", [])
     texts = skill_texts(skill_dir)
+    # network checks run side by side: one slow server used to hold up all the others (lesson L-2026-12-28-21)
+    remote = {"http": lambda d: chk_http(d, None), "mcp": lambda d: chk_mcp(d, None), "package": lambda d: chk_package(d, None),
+              "doc": lambda d: chk_doc(d, state.get(d.get("id") or f"doc:{d['url']}"))}
+    pool = concurrent.futures.ThreadPoolExecutor(8)
+    asked = {id(d): pool.submit(remote[d["type"]], d) for d in deps if d.get("type") in remote}
     for d in deps:
         t = d.get("type")
         try:
             if t == "cli":
                 results += chk_cli(d, state.get(d.get("id") or f"cli:{d['name']}"), skill_dir)
-            elif t == "http":
-                results += chk_http(d, None)
-            elif t == "mcp":
-                results += chk_mcp(d, None)
-            elif t == "package":
-                results += chk_package(d, None)
+            elif t in ("http", "mcp", "package"):
+                results += asked[id(d)].result()
             elif t == "doc":
                 cid = d.get("id") or f"doc:{d['url']}"
-                r, st = chk_doc(d, state.get(cid))
+                r, st = asked[id(d)].result()
                 results += r
                 if st is not None:
                     state[cid] = st
@@ -637,6 +639,7 @@ def check_skill(skill_dir):
                 results += chk_skill(d)
         except Exception as e:  # one broken check never hides the others
             results.append(result(d.get("id") or t, "WARN", f"check crashed: {type(e).__name__}: {str(e)[:100]}"))
+    pool.shutdown()
     repo_deps = [d for d in deps if d.get("type") == "github-repo"]
     if repo_deps:
         r, st = chk_repos(repo_deps, state)

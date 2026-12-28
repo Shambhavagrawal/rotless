@@ -143,7 +143,7 @@ Not verified yet:
 
 ## Dogfooded
 
-rotless maintains itself with its own tools, and every skill has its own `rotless.json` and field-notes footer. That has produced 68 lessons so far, from real use and from code reviews. Each lesson has a check that failed before its fix and passes now, and CI runs all of them. The first came from the refiner itself: it caught the modernizer failing to start npm-installed CLIs on Windows. Each skill's `references/lessons.md` lists its lessons.
+rotless maintains itself with its own tools, and every skill has its own `rotless.json` and field-notes footer. That has produced 71 lessons so far, from real use and from code reviews. Each lesson has a check that failed before its fix and passes now, and CI runs all of them. The first came from the refiner itself: it caught the modernizer failing to start npm-installed CLIs on Windows. Each skill's `references/lessons.md` lists its lessons.
 
 ## More
 

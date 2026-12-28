@@ -104,3 +104,9 @@ Don't prune these without new evidence:
 - Change: Start: *Test the real thing early* and the published-package check (SKILL.md, Step 3); the `search/code` fallback when grep.app is empty (Step 2A). Reddit's `.json` pages need a login (n-20261221202652-a6cd, references/sources.md)
 - Check: scripts/test_offline.py L-17 (red on snapshot 20261228-085357, green after) + claims `lesson-real-check`, `lesson-grepapp-empty`. Text guards, not behaviour tests
 - Why: in six logged cases one probe or measurement decided what reading had missed or got wrong; twice grep.app was empty where `search/code` found 10+ and 452 matches
+
+## L-2026-12-28-10: a community pass and a second pass by default
+- From: n-20261228093227-8cde (correction, found in past sessions) · verdict: fix
+- Change: Start: the full method always searches forums and runs a second round with learned vocabulary (SKILL.md, Step 2F)
+- Check: scripts/test_offline.py L-17 + claim `lesson-community-pass`. A text guard, not a behaviour test
+- Why: the user asked for forums or deeper research about a dozen times in 18 days; some of those were for research outside this skill

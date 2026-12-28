@@ -16,6 +16,7 @@ OUT = Path(tempfile.mkdtemp(prefix="rotless-release-check-")) / "dist"
 CHECKS = [
     ["tests/check_repo.py"],
     ["skills/rotless-skill-refiner/scripts/notes.py", "selftest"],
+    ["skills/rotless-skill-refiner/scripts/traces.py", "selftest"],
     ["skills/rotless-skill-creator/scripts/test_harness.py"],
     ["skills/rotless-skill-modernizer/scripts/test_cli_shims.py"],
     ["skills/rotless-skill-modernizer/scripts/test_keeper.py"],

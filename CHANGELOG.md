@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- rotless-skill-refiner reads past runs, not only notes: `traces.py <skill>` lists each run in your saved Claude Code sessions, slow scripts, possible failures, sessions that logged no note, and what you said next. A retro starts with it.
+- rotless-skill-modernizer runs its network checks side by side, so one slow server no longer holds up the rest.
+- rotless-github-research always includes a community pass (forums, discussions, video) and a second pass with the words learned in the first.
 - rotless-skill-modernizer: a plain run now covers the whole pass. It reads upstream changes and new repos in the same run, and `check` says "Not finished" and leaves `checked` unstamped while any are unread or couldn't be looked up. The report lists every new repo, and `status` counts them.
 - `keeper.py`: `"subHelp": false` for CLIs without per-subcommand help (such as `adb`), separate ids for docs whose long URLs share a prefix, and HTTP 408 counts as a temporary problem.
 - rotless-github-research: finalists are shallow-cloned and searched locally, then deleted, instead of looping code search per repo. `ghverify.py` halves a batch GitHub can't answer, `ghsweep.py` survives repos without a push date, and the self-test checks only the active `gh` account.

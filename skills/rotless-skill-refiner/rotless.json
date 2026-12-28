@@ -183,6 +183,12 @@
       "type": "github-repo",
       "repo": "assassin808/learn-from-lessons",
       "role": "adjacent (capture)"
+    },
+    {
+      "type": "command",
+      "id": "traces-selftest",
+      "run": "python scripts/traces.py selftest",
+      "why": "lesson L-2026-12-28-11: past runs are read from saved sessions"
     }
   ],
   "claims": [
@@ -199,6 +205,14 @@
       "quote": "Hold back at least one case while you edit",
       "check": {
         "run": "python scripts/notes.py selftest",
+        "exit": 0
+      }
+    },
+    {
+      "id": "lesson-past-runs",
+      "quote": "Notes hold only what someone remembered to log",
+      "check": {
+        "run": "python scripts/traces.py selftest",
         "exit": 0
       }
     }
@@ -241,7 +255,7 @@
   },
   "updated": {
     "date": "2026-12-28",
-    "note": "L-2026-12-28-9..10"
+    "note": "L-2026-12-28-11"
   },
   "checked": "2026-12-28"
 }

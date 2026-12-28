@@ -120,6 +120,8 @@ One command covers the registries. Run it with several wordings of 1-3 words eac
 python "$S/srcsweep.py" "repository discovery" --limit 4        # 21 sources, ~10s, ends with a searched / NOT REACHED ledger
 python "$S/srcsweep.py" "sarkari" --repos | python "$S/ghverify.py" -   # GitHub repos linked from the results, verified
 ```
+The full method always includes a community pass and a second pass, without waiting to be asked: search forums and discussions (Reddit, Hacker News, Stack Overflow, vendor forums, YouTube) for what people who tried it say went wrong, then, before applying the stopping rule, run a second round with the words the first one taught you. Say in the report what each pass added.
+
 Then use web search for what has no search API (PyPI `site:pypi.org`, Homebrew, pkg.go.dev, Product Hunt, Reddit, blogs, `awesome <topic>`). For prior-art or competitive research, also list notable commercial products. Non-GitHub hits (GitLab, Codeberg, registry-only) can't go through `ghverify.py`: check them by hand and mark their evidence as Documented or Metadata.
 
 ### Stopping and recall

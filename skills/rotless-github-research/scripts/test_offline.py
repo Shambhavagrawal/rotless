@@ -174,7 +174,8 @@ for exc, tries in ((err16.HTTPError("u", 429, "x", {}, None), 1), (TimeoutError(
         fails.append(f"L-16: {exc!r} must be tried {tries} time(s) and name the fallback (tried {len(calls)}, said {msg!r})")
 
 # L-17: SKILL.md keeps the grep.app fallback, the early real check and the package check
-for need in ("run the same terms through `search/code`", "Test the real thing early", "read its published package too"):
+for need in ("run the same terms through `search/code`", "Test the real thing early", "read its published package too",
+             "always includes a community pass and a second pass"):
     if need not in md:
         fails.append(f"L-17: SKILL.md must say {need!r}")
 
