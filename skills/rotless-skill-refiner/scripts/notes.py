@@ -41,6 +41,9 @@ SECRETS = [
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"), "Bearer [REDACTED]"),
     # also JSON / dict style: "token": "x", 'api_key': 'x' (lesson L-2026-11-02-1)
     (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)([\"']?\s*[:=]\s*)(\"[^\"]*\"|'[^']*'|[^\s,;}\])]+)"), r"\1\2[REDACTED]"),
+    # the rest of an unquoted value with , ; } ] ) in it, up to a space, the next "key=" or closing brackets. A separate
+    # step that only removes text, so it can't uncover what the line above hid (lesson L-2026-12-28-6)
+    (re.compile(r"(?<=\[REDACTED\])(?:(?![,;]\s*[\"']?[\w.-]+[\"']?\s*[:=])(?!(?<![}\])])[}\])]+(?:[\s,;\"']|$))\S)+"), ""),
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S), "[REDACTED-PRIVATE-KEY]"),
 ]
 
@@ -224,6 +227,13 @@ def cmd_selftest(_):
         assert redact("x" * (MAX_FIELD + 50)).endswith("[truncated]")
         js = redact('{"token": "s3cret-value", "api_key": \'12345\', "password":"hunter2"}')
         assert "s3cret" not in js and "12345" not in js and "hunter2" not in js, js  # JSON-style keys too
+        semi = redact("password=ab;cd,ef}gh)ij end; {token: x1y2, mode: fast}")  # L-2026-12-28-6
+        assert semi == "password=[REDACTED] end; {token: [REDACTED], mode: fast}", semi
+        two = redact('$token=aa1;$password="cc dd"')  # the first value must not swallow the second key's quote
+        assert "aa1" not in two and "cc" not in two and "dd\"" not in two, two
+        if (HERE.parent / "SKILL.md").is_file():  # absent when notes.py is copied on its own
+            closes = [x for x in (HERE.parent / "SKILL.md").read_text(encoding="utf-8").splitlines() if "notes.py close" in x]
+            assert closes and all(x.count("--as") == x.count("--reason") for x in closes), "close needs --reason (L-2026-12-28-7)"
         assert cmd_close(argparse.Namespace(skill="toy-skill", ids=[n[0]["id"]], as_="rejected",
                                             reason="one-off network blip", lesson="")) == 0
         assert load("toy-skill")[0]["status"] == "rejected"
@@ -235,7 +245,7 @@ def cmd_selftest(_):
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0 and any(snap.rglob("SKILL.md"))
         assert cmd_snapshot(argparse.Namespace(skill=str(sk))) == 0  # twice in the same second
         assert not any(snap.rglob(".git")), "snapshots must skip .git"
-        print("selftest: 12 checks passed")
+        print("selftest: 15 checks passed")
         return 0
     finally:
         if old is None:

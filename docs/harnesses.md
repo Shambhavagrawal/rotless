@@ -41,6 +41,7 @@ What has been run, with which version. Add a row when you verify something new, 
 | 2026-11-03 | skills CLI 1.7.5, Claude Code 2.1.316 | `npx skills add Shambhavagrawal/rotless -a claude-code -s '*' --copy` in a project (not `-g`), then the skills' tests and a headless session that ran `notes.py` from the installed copy | passed; the installed files match the repo. With no field notes yet, `notes.py stats` prints nothing (logged as a field note) |
 | 2026-11-02 | GitHub Copilot CLI 0.0.382 | `harness.py probe` | failed: exit 1 with no output. Not retried with an allow-everything flag, by design |
 | 2026-11-02 | Gemini CLI | not run | the local install was broken |
+| 2026-12-28 | codex-cli 0.180.0 | `harness.py probe` only, from a separate install | passed |
 
 ## Claude Code
 

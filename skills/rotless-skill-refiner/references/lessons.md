@@ -31,3 +31,21 @@ rotless-skill-refiner records its own lessons here. Each lesson has a check that
 - Change: Start: compare results case by case before keeping an optimization, not by pass rate alone (SKILL.md, *Give every lesson a check*). Idea only, no code or text taken
 - Check: claim `lesson-per-case` (its quote is missing from snapshot 20261228, present after). A text guard, not a behaviour test
 - Why: an edit can fix two cases and break one, and the pass rate still rises
+
+## L-2026-12-28-6: unquoted secrets with punctuation are redacted whole
+- From: n-20261228081029-6793 (failure; affaan-m/ECC 4a74987 had fixed the same gap) · verdict: fix
+- Change: Start: a second step removes what is left of an unquoted value, up to a space, the next `key=` or closing brackets (scripts/notes.py SECRETS)
+- Check: notes.py selftest (the new assertion fails with the old pattern, passes now)
+- Why: `password=ab;cd` kept `;cd`. Still partial: a secret that itself contains `;word=`. Two earlier versions widened the first pattern and uncovered a neighbouring secret (found by an independent review, then by comparing old and new on random input), so the step only removes text
+
+## L-2026-12-28-7: the documented close command works
+- From: n-20261228081029-b29a (failure) · verdict: fix
+- Change: Start: `--reason` in the resolved example (SKILL.md, *Apply and lock in*)
+- Check: notes.py selftest (fails on the old SKILL.md, passes now)
+- Why: `notes.py close` requires `--reason`, so the command as written failed 8 times in one session
+
+## L-2026-12-28-8: one case stays unseen until the end
+- From: upstream study 2026-12-28, alchaincyf/darwin-skill `references/v3-evidence.md` at 753ad57 · verdict: fix
+- Change: Start: hold back a case while optimizing and run it last; never copy a case's answers into the skill (SKILL.md, *Give every lesson a check*). Idea only, no code or text taken
+- Check: claim `lesson-held-out` (its quote is missing from snapshot 20261228-081543, present after). A text guard, not a behaviour test
+- Why: they cite results where skills tuned on their own test tasks scored higher there and did not carry over to new tasks

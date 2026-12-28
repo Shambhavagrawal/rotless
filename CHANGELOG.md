@@ -6,7 +6,10 @@
 - `keeper.py`: `"subHelp": false` for CLIs without per-subcommand help (such as `adb`), separate ids for docs whose long URLs share a prefix, and HTTP 408 counts as a temporary problem.
 - rotless-github-research: finalists are shallow-cloned and searched locally, then deleted, instead of looping code search per repo. `ghverify.py` halves a batch GitHub can't answer, `ghsweep.py` survives repos without a push date, and the self-test checks only the active `gh` account.
 - The eval review server always answers a refused POST with 403; on Windows the connection could drop first.
-- rotless-skill-refiner: an optimization is compared case by case, so a better average can't hide a broken case.
+- rotless-skill-refiner: an optimization is compared case by case, so a better average can't hide a broken case, and one case is held back until the end.
+- `notes.py` redacts unquoted secrets that contain `,` `;` or brackets whole; before, everything after the first one stayed in the note. The documented `close` command now includes the required `--reason`.
+- `ghverify.py` reports each repo's license. The research skill also says when GitHub cut off a file listing, how to write `--jq` regexes that parse, and what to do when a well-known repo was deleted.
+- Codex 0.180.0 loads project skills headlessly (`harness.py probe`).
 - `run_case.py` runs headless agents with the user's own skills left out, so an installed copy of the skill under test can't answer the baseline run; `test_harness.py` checks it.
 - `notes.py stats` says "no field notes yet" instead of printing nothing, which looked like a broken install.
 - rotless-skill-creator step 7: trigger queries must not hand the agent a file to open, since trigger runs get none; the creator's own trigger set now passes 20/20 on Claude Code.

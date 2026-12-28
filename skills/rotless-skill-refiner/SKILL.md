@@ -90,7 +90,7 @@ A fix is checked red, then green. Pick the strongest check the lesson allows:
 
 The check must fail on the snapshot and pass on the edited skill. A check that passes on the old skill catches nothing, so rewrite it.
 
-An optimization must measure better with nothing worse. Run the same cases on the snapshot and the edited skill (rotless-skill-creator's runs and `aggregate_benchmark`), at least 2 runs each so one lucky run doesn't decide. Keep the change only if:
+An optimization must measure better with nothing worse. Run the same cases on the snapshot and the edited skill (rotless-skill-creator's runs and `aggregate_benchmark`), at least 2 runs each so one lucky run doesn't decide. Hold back at least one case while you edit and run it only at the end, so the edit isn't fitted to the cases it's judged on; never copy a case's answers into the skill. Keep the change only if:
 - the target improves (time, tokens, tool calls, steps, or output quality judged by a blind comparison), and
 - no case that passed before fails now (compare case by case, because a better average can hide a broken case), and every existing check still passes.
 
@@ -125,7 +125,7 @@ Then show the author, per lesson: note ids and evidence, the verdict, the Start/
    - Check: evals/<case> before 41s / 38k tokens, after 22s / 19k tokens, pass rate 100% both (or: red on the snapshot, green after) + claim `lesson-<slug>`
    - Why: <one or two lines of evidence>
    ```
-3. Close the notes: `python $R/scripts/notes.py close <skill> <ids> --as resolved --lesson L-…`; others with `--as rejected|routed|duplicate --reason "…"`.
+3. Close the notes: `python $R/scripts/notes.py close <skill> <ids> --as resolved --lesson L-… --reason "fixed"`; others with `--as rejected|routed|duplicate --reason "…"`.
 4. Verify the ratchet held: rotless-skill-modernizer `check <skill>` shows no FAIL, CHANGED or GAP, and **every earlier lesson's check still passes** (rerun the cases listed in `lessons.md`). If an earlier check now fails, the pass isn't done, so fix it or roll back that edit.
 5. If the description changed, re-measure triggering with rotless-skill-creator's `run_eval.py`.
 

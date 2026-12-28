@@ -193,6 +193,14 @@
         "run": "python scripts/notes.py selftest",
         "exit": 0
       }
+    },
+    {
+      "id": "lesson-held-out",
+      "quote": "Hold back at least one case while you edit",
+      "check": {
+        "run": "python scripts/notes.py selftest",
+        "exit": 0
+      }
     }
   ],
   "ignore": [
@@ -233,7 +241,7 @@
   },
   "updated": {
     "date": "2026-12-28",
-    "note": "L-2026-12-28-5"
+    "note": "L-2026-12-28-6..8"
   },
   "checked": "2026-12-28"
 }
